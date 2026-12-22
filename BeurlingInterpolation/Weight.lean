@@ -35,28 +35,53 @@ variable {ω : ℝ → ℝ}
 def bigWeight (ω : ℝ → ℝ) (z : ℂ) : ℝ :=
   max 1 (weight ω z)
 
-theorem one_le_bigWeight (ω : ℝ → ℝ) (z : ℂ) : 1 ≤ bigWeight ω z := by
-  exact le_max_left _ _
+/-- `1 ≤ q z`. -/
+theorem one_le_bigWeight (ω : ℝ → ℝ) (z : ℂ) : 1 ≤ bigWeight ω z :=
+  le_max_left _ _
 
-theorem bigWeight_pos (ω : ℝ → ℝ) (z : ℂ) : 0 < bigWeight ω z := by
-  exact zero_lt_one.trans_le (one_le_bigWeight ω z)
+/-- `0 < q z`. -/
+theorem bigWeight_pos (ω : ℝ → ℝ) (z : ℂ) : 0 < bigWeight ω z :=
+  zero_lt_one.trans_le (one_le_bigWeight ω z)
 
-theorem weight_le_bigWeight (ω : ℝ → ℝ) (z : ℂ) : weight ω z ≤ bigWeight ω z := by
-  exact le_max_right _ _
+/-- `p z ≤ q z`. -/
+theorem weight_le_bigWeight (ω : ℝ → ℝ) (z : ℂ) : weight ω z ≤ bigWeight ω z :=
+  le_max_right _ _
 
+/-- `ω |z| ≤ p z`. -/
+theorem apply_norm_le_weight (ω : ℝ → ℝ) (z : ℂ) : ω ‖z‖ ≤ weight ω z :=
+  le_add_of_nonneg_left (abs_nonneg _)
+
+/-- `ω |z| ≤ q z`. -/
+theorem apply_norm_le_bigWeight (ω : ℝ → ℝ) (z : ℂ) : ω ‖z‖ ≤ bigWeight ω z :=
+  (apply_norm_le_weight ω z).trans (weight_le_bigWeight ω z)
+
+/-- `p z̄ = p z`. -/
 theorem weight_conj (ω : ℝ → ℝ) (z : ℂ) : weight ω (conj z) = weight ω z := by
   simp [weight]
 
+/-- `q z̄ = q z`. -/
 theorem bigWeight_conj (ω : ℝ → ℝ) (z : ℂ) : bigWeight ω (conj z) = bigWeight ω z := by
   simp [bigWeight, weight_conj]
 
 namespace IsBeurlingWeight
 
+/-- `ω` is nonnegative on `[0, ∞)`. -/
 theorem nonneg (hω : IsBeurlingWeight ω) {t : ℝ} (ht : 0 ≤ t) : 0 ≤ ω t := by
   have := hω.monotoneOn self_mem_Ici ht ht
   rwa [hω.map_zero] at this
 
-/-- `ω t = o(t)`, in the form used everywhere. -/
+/-- `ω` is increasing and subadditive up to a constant `D ≥ 0`, in one inequality:
+`ω s ≤ ω t + ω u + D` if `s ≤ t + u`. -/
+theorem exists_le_add_add (hω : IsBeurlingWeight ω) :
+    ∃ D : ℝ, 0 ≤ D ∧
+      ∀ s t u : ℝ, 0 ≤ s → 0 ≤ t → 0 ≤ u → s ≤ t + u → ω s ≤ ω t + ω u + D := by
+  obtain ⟨D, hD⟩ := hω.exists_subadditive
+  refine ⟨D, ?_, fun s t u hs ht hu h ↦
+    (hω.monotoneOn hs (add_nonneg ht hu) h).trans (hD t u ht hu)⟩
+  simpa [hω.map_zero] using hD 0 0 le_rfl le_rfl
+
+/-- `ω t = o(t)`, a consequence of condition (d): for each `η > 0` there is `C ≥ 0` with
+`ω t ≤ η t + C` for all `t ≥ 0`. -/
 theorem exists_le_mul_add (hω : IsBeurlingWeight ω) {η : ℝ} (hη : 0 < η) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t, 0 ≤ t → ω t ≤ η * t + C := by
   set f : ℝ → ℝ := fun t ↦ ω t / (1 + t ^ 2)
@@ -97,6 +122,7 @@ theorem exists_le_mul_add (hω : IsBeurlingWeight ω) {η : ℝ} (hη : 0 < η) 
   have := hω.nonneg hTpos.le
   linarith
 
+/-- `ω t → ∞` as `t → ∞`, by condition (c). -/
 theorem tendsto_atTop (hω : IsBeurlingWeight ω) : Tendsto ω atTop atTop := by
   obtain ⟨C, hC⟩ := hω.exists_log_le
   set C' := max C 1
@@ -110,43 +136,47 @@ theorem tendsto_atTop (hω : IsBeurlingWeight ω) : Tendsto ω atTop atTop := by
   exact (hC t ht).trans
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (hω.nonneg (zero_lt_one.trans ht).le))
 
-theorem weight_nonneg (hω : IsBeurlingWeight ω) (z : ℂ) : 0 ≤ weight ω z := by
-  exact add_nonneg (abs_nonneg _) (hω.nonneg (norm_nonneg _))
+/-- `0 ≤ p z`. -/
+theorem weight_nonneg (hω : IsBeurlingWeight ω) (z : ℂ) : 0 ≤ weight ω z :=
+  add_nonneg (abs_nonneg _) (hω.nonneg (norm_nonneg _))
 
-theorem abs_im_le_bigWeight (hω : IsBeurlingWeight ω) (z : ℂ) : |z.im| ≤ bigWeight ω z := by
-  exact (le_add_of_nonneg_right (hω.nonneg (norm_nonneg _))).trans (weight_le_bigWeight ω z)
+/-- `|Im z| ≤ q z`. -/
+theorem abs_im_le_bigWeight (hω : IsBeurlingWeight ω) (z : ℂ) : |z.im| ≤ bigWeight ω z :=
+  (le_add_of_nonneg_right (hω.nonneg (norm_nonneg _))).trans (weight_le_bigWeight ω z)
 
+/-- `q z ≤ 1 + p z`. -/
 theorem bigWeight_le_one_add (hω : IsBeurlingWeight ω) (z : ℂ) : bigWeight ω z ≤ 1 + weight ω z :=
   max_le (le_add_of_nonneg_right (hω.weight_nonneg z)) (le_add_of_nonneg_left zero_le_one)
 
-theorem continuous_weight (hω : IsBeurlingWeight ω) : Continuous (weight ω) := by
-  exact (continuous_abs.comp continuous_im).add
+/-- `p` is continuous. -/
+theorem continuous_weight (hω : IsBeurlingWeight ω) : Continuous (weight ω) :=
+  (continuous_abs.comp continuous_im).add
     (hω.continuousOn.comp_continuous continuous_norm fun z ↦ norm_nonneg z)
 
-theorem continuous_bigWeight (hω : IsBeurlingWeight ω) : Continuous (bigWeight ω) := by
-  exact continuous_const.max hω.continuous_weight
+/-- `q` is continuous. -/
+theorem continuous_bigWeight (hω : IsBeurlingWeight ω) : Continuous (bigWeight ω) :=
+  continuous_const.max hω.continuous_weight
 
-/-- `p` is Lipschitz at large scale. -/
+/-- `p` is Lipschitz at large scale: `p z ≤ p w + K (1 + |z - w|)`. -/
 private theorem exists_weight_le_add (hω : IsBeurlingWeight ω) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ z w, weight ω z ≤ weight ω w + K * (1 + ‖z - w‖) := by
-  obtain ⟨D, hD⟩ := hω.exists_subadditive
+  obtain ⟨D, hD0, hD⟩ := hω.exists_le_add_add
   obtain ⟨K₀, hK₀, h₀⟩ := hω.exists_le_mul_add one_pos
-  have hD' : 0 ≤ max D 0 := le_max_right _ _
-  refine ⟨2 + K₀ + max D 0, by linarith, fun z w ↦ ?_⟩
+  refine ⟨2 + K₀ + D, by linarith, fun z w ↦ ?_⟩
   have hd : 0 ≤ ‖z - w‖ := norm_nonneg _
   have him : |z.im| ≤ |w.im| + ‖z - w‖ := by
     have h1 := abs_im_le_norm (z - w)
     rw [sub_im] at h1
     linarith [abs_sub_abs_le_abs_sub z.im w.im]
   have hn : ‖z‖ ≤ ‖w‖ + ‖z - w‖ := by linarith [norm_sub_norm_le z w]
-  have hmono := hω.monotoneOn (norm_nonneg z) (add_nonneg (norm_nonneg w) hd) hn
-  have hsub := hD ‖w‖ ‖z - w‖ (norm_nonneg _) hd
+  have hsub := hD ‖z‖ ‖w‖ ‖z - w‖ (norm_nonneg _) (norm_nonneg _) hd hn
   have hle := h₀ ‖z - w‖ hd
-  have : 0 ≤ (K₀ + max D 0) * ‖z - w‖ := mul_nonneg (add_nonneg hK₀ hD') hd
+  have : 0 ≤ (K₀ + D) * ‖z - w‖ := mul_nonneg (add_nonneg hK₀ hD0) hd
   unfold weight
-  linarith [le_max_left D 0]
+  linarith
 
-/-- `q` is Lipschitz at large scale. The comparisons (b), (e) and (f) follow from this. -/
+/-- `q` is Lipschitz at large scale: `q z ≤ q w + K (1 + |z - w|)`. The comparisons (b), (e) and
+(f) follow from this. -/
 theorem exists_bigWeight_le_add (hω : IsBeurlingWeight ω) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ z w, bigWeight ω z ≤ bigWeight ω w + K * (1 + ‖z - w‖) := by
   obtain ⟨K, hK, h⟩ := hω.exists_weight_le_add
@@ -155,7 +185,7 @@ theorem exists_bigWeight_le_add (hω : IsBeurlingWeight ω) :
     linarith [one_le_bigWeight ω w]
   · linarith [h z w, weight_le_bigWeight ω w]
 
-/-- Property (e) for `q`. -/
+/-- Property (e) for `q`: `q z ≤ K q w` if `|z - w| ≤ c q w`, with `K = K(c)`. -/
 theorem exists_bigWeight_le_mul (hω : IsBeurlingWeight ω) (c : ℝ) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ z w, ‖z - w‖ ≤ c * bigWeight ω w → bigWeight ω z ≤ K * bigWeight ω w := by
   obtain ⟨K, hK, h⟩ := hω.exists_bigWeight_le_add
@@ -168,7 +198,7 @@ theorem exists_bigWeight_le_mul (hω : IsBeurlingWeight ω) (c : ℝ) :
   have h2 := mul_le_mul_of_nonneg_left hq (zero_le_one.trans hK)
   linarith [h z w]
 
-/-- Property (f) for `q`. -/
+/-- Property (f) for `q`: there is `ε > 0` such that `q w ≤ K q z` if `|z - w| ≤ ε q w`. -/
 theorem exists_bigWeight_le_mul_of_near (hω : IsBeurlingWeight ω) :
     ∃ ε K : ℝ, 0 < ε ∧ ε ≤ 1 ∧ 1 ≤ K ∧
       ∀ z w, ‖z - w‖ ≤ ε * bigWeight ω w → bigWeight ω w ≤ K * bigWeight ω z := by
@@ -184,7 +214,7 @@ theorem exists_bigWeight_le_mul_of_near (hω : IsBeurlingWeight ω) :
   have h4 := mul_le_mul_of_nonneg_left (one_le_bigWeight ω z) hK0.le
   linarith
 
-/-- Property (a) for `q`. -/
+/-- Property (a) for `q`: `log (1 + |z|²) ≤ C q z`. -/
 theorem exists_log_le_bigWeight (hω : IsBeurlingWeight ω) :
     ∃ C : ℝ, 0 < C ∧ ∀ z : ℂ, Real.log (1 + ‖z‖ ^ 2) ≤ C * bigWeight ω z := by
   obtain ⟨C, hC⟩ := hω.exists_log_le
@@ -199,9 +229,8 @@ theorem exists_log_le_bigWeight (hω : IsBeurlingWeight ω) :
   have hlog : Real.log (1 + ‖z‖ ^ 2) ≤ 2 * Real.log (1 + ‖z‖) := by
     have := Real.log_le_log (by positivity) (by nlinarith : 1 + ‖z‖ ^ 2 ≤ (1 + ‖z‖) ^ 2)
     rwa [Real.log_pow, Nat.cast_ofNat] at this
-  have hω' : ω ‖z‖ ≤ bigWeight ω z :=
-    (le_add_of_nonneg_left (abs_nonneg _)).trans (weight_le_bigWeight ω z)
-  have h2 := (hC _ h1).trans (mul_le_mul (le_max_left C 1) hω' (hω.nonneg hr) hC')
+  have h2 := (hC _ h1).trans
+    (mul_le_mul (le_max_left C 1) (apply_norm_le_bigWeight ω z) (hω.nonneg hr) hC')
   nlinarith
 
 /-- The sublevel sets of `p` contain finitely many points of a variety. -/
@@ -211,10 +240,7 @@ theorem finite_weight_le (hω : IsBeurlingWeight ω) (X : Variety) (T : ℝ) :
   refine (X.finite_inter_closedBall R).subset fun a ha ↦ ⟨ha.1, ?_⟩
   rw [mem_closedBall_zero_iff]
   by_contra h
-  have h1 := hR ‖a‖ (not_le.1 h).le
-  have h2 : weight ω a ≤ T := ha.2
-  unfold weight at h2
-  linarith [abs_nonneg a.im]
+  exact ((hR ‖a‖ (not_le.1 h).le).trans_le (apply_norm_le_weight ω a)).not_ge ha.2
 
 /-- A multiple of `ω` defines a Beurling weight too. -/
 theorem const_mul (hω : IsBeurlingWeight ω) {c : ℝ} (hc : 0 < c) :
@@ -292,8 +318,7 @@ theorem property_f (hω : IsBeurlingWeight ω) {η : ℝ} (hη : 0 < η) :
   · have hζR : ‖ζ‖ < R := by
       by_contra hcon
       have h1 := hR ‖ζ‖ (not_lt.1 hcon)
-      have h2 : ω ‖ζ‖ ≤ weight ω ζ := le_add_of_nonneg_left (abs_nonneg _)
-      linarith
+      linarith [apply_norm_le_weight ω ζ]
     have hd : ‖z - ζ‖ ≤ min δ 1 := by
       refine (hz.trans (mul_le_mul (min_le_right _ _) hcase.le hPζ
         (div_nonneg (le_min hδ.le zero_le_one) hT0.le))).trans_eq ?_
@@ -307,10 +332,11 @@ theorem property_f (hω : IsBeurlingWeight ω) {η : ℝ} (hη : 0 < η) :
     have h3 := mul_le_mul_of_nonneg_left hPz hη.le
     linarith
 
-/-- Property (g), p. 3462: `ω` does not oscillate much. -/
+/-- Property (g), p. 3462: `ω` does not oscillate much. For `x` large, `ω x / 2 ≤ ω y ≤ 2 ω x` if
+`|y - x| < C ω x`. -/
 theorem property_g (hω : IsBeurlingWeight ω) {C : ℝ} (hC : 0 < C) :
     ∃ x₀ : ℝ, ∀ x, x₀ ≤ x → ∀ y, |y - x| < C * ω x → ω x / 2 ≤ ω y ∧ ω y ≤ 2 * ω x := by
-  obtain ⟨D, hD⟩ := hω.exists_subadditive
+  obtain ⟨D, -, hD⟩ := hω.exists_le_add_add
   obtain ⟨C₁, -, h₁⟩ := hω.exists_le_mul_add (η := 1 / (4 * C)) (by positivity)
   obtain ⟨C₂, -, h₂⟩ := hω.exists_le_mul_add (η := 1 / (2 * C)) (by positivity)
   obtain ⟨x₁, hx₁⟩ := eventually_atTop.1 (hω.tendsto_atTop.eventually_ge_atTop (4 * (C₁ + D)))
@@ -329,18 +355,8 @@ theorem property_g (hω : IsBeurlingWeight ω) {C : ℝ} (hC : 0 < C) :
     field_simp
   have hy0 : 0 ≤ y := by linarith [(abs_lt.1 hy).1]
   constructor
-  · have hxy : |x - y| ≤ C * ω x := by
-      rw [abs_sub_comm]
-      exact hy.le
-    have h1 := hω.monotoneOn hx0 (add_nonneg hy0 (abs_nonneg (x - y)))
-      (by linarith [le_abs_self (x - y)] : x ≤ y + |x - y|)
-    have h2 := hD y |x - y| hy0 (abs_nonneg _)
-    have h3 := hω.monotoneOn (abs_nonneg (x - y)) hCω hxy
-    linarith
-  · have h1 := hω.monotoneOn hy0 (add_nonneg hx0 hCω)
-      (by linarith [(abs_lt.1 hy).2] : y ≤ x + C * ω x)
-    have h2 := hD x (C * ω x) hx0 hCω
-    linarith
+  · linarith [hD x y (C * ω x) hx0 hy0 hCω (by linarith [(abs_lt.1 hy).1])]
+  · linarith [hD y x (C * ω x) hy0 hx0 hCω (by linarith [(abs_lt.1 hy).2])]
 
 end IsBeurlingWeight
 

@@ -26,7 +26,9 @@ namespace MOO
 
 variable {ω : ℝ → ℝ} {X : Variety}
 
-/-- `X` has a peak family with orders `k`. -/
+/-- `X` has a peak family with orders `k`: for each `λ ∈ Λ` there is an entire function `g_λ` with
+`|(z - λ)^{k(λ)} g_λ z| ≤ e^{A + B p(z)}` and `|g_λ(λ)| ≥ e^{-(A + B p(λ))}` that vanishes to order
+at least `m_{λ'}` at the other points `λ'` of `Λ`. The constants `A`, `B` do not depend on `λ`. -/
 def HasPeakFamily (ω : ℝ → ℝ) (X : Variety) (k : ℂ → ℕ) : Prop :=
   ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∀ a ∈ X.support, ∃ g : ℂ → ℂ, Differentiable ℂ g ∧
     (∀ z, ‖(z - a) ^ k a * g z‖ ≤ Real.exp (A + B * weight ω z)) ∧
@@ -65,29 +67,32 @@ private theorem le_analyticOrderAt_of_div_eq_zero {f : ℂ → ℂ} (hf : Differ
   refine (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero (hf.analyticAt b)).2 fun l hl ↦ ?_
   exact (div_eq_zero_iff.1 (h l hl)).resolve_right (Nat.cast_ne_zero.2 l.factorial_ne_zero)
 
+/-- The lower bound in the definition of a peak family, for functions with `g_λ(λ) = 1`. -/
+private theorem exp_neg_le_norm_of_eq_one (hω : IsBeurlingWeight ω) {A B : ℝ} (hA : 0 ≤ A)
+    (hB : 0 ≤ B) {g : ℂ → ℂ} {a : ℂ} (h : g a = 1) :
+    Real.exp (-(A + B * weight ω a)) ≤ ‖g a‖ := by
+  rw [h, norm_one, Real.exp_le_one_iff, neg_nonpos]
+  exact add_nonneg hA (mul_nonneg hB (hω.weight_nonneg a))
+
 /-- The functions `f_λ` of Lemma 3 are a peak family of order `0`. -/
 theorem IsInterpolating.hasPeakFamily_zero (hω : IsBeurlingWeight ω)
-    (hX : IsInterpolating (weight ω) X) : HasPeakFamily ω X fun _ ↦ 0 :=
-  by
+    (hX : IsInterpolating (weight ω) X) : HasPeakFamily ω X fun _ ↦ 0 := by
   obtain ⟨A, B, hA, hB, h⟩ := exists_lemma3_weight hω hX
   refine ⟨A, B, hA, hB, fun a ha ↦ ?_⟩
   obtain ⟨f, -, ⟨hf, hfb⟩, -, hfi, -⟩ := h a ha
   have hfa : f a = 1 := by
-    simpa using hfi a ha 0 (Nat.pos_of_ne_zero (X.mem_support.1 ha))
-  refine ⟨f, hf, fun z ↦ by simpa using hfb z, ?_, fun b hb hne ↦ ?_⟩
-  · rw [hfa, norm_one, Real.exp_le_one_iff, neg_nonpos]
-    exact add_nonneg hA.le (mul_nonneg hB.le (hω.weight_nonneg a))
-  · exact le_analyticOrderAt_of_div_eq_zero hf fun l hl ↦ by
-      rw [hfi b hb l hl, ite_eq_right fun h ↦ hne h.1]
+    simpa using hfi a ha 0 (X.mult_pos ha)
+  refine ⟨f, hf, fun z ↦ by simpa using hfb z, exp_neg_le_norm_of_eq_one hω hA.le hB.le hfa,
+    fun b hb hne ↦ le_analyticOrderAt_of_div_eq_zero hf fun l hl ↦ ?_⟩
+  rw [hfi b hb l hl, ite_eq_right fun h ↦ hne h.1]
 
 /-- The functions `g_λ` of Lemma 3 are a peak family of order `m_λ - 1`. -/
 theorem IsInterpolating.hasPeakFamily_pred (hω : IsBeurlingWeight ω)
-    (hX : IsInterpolating (weight ω) X) : HasPeakFamily ω X fun a ↦ X.mult a - 1 :=
-  by
+    (hX : IsInterpolating (weight ω) X) : HasPeakFamily ω X fun a ↦ X.mult a - 1 := by
   obtain ⟨A, B, hA, hB, h⟩ := exists_lemma3_weight hω hX
   refine ⟨A, B, hA, hB, fun a ha ↦ ?_⟩
   obtain ⟨-, g, -, ⟨hg, hgb⟩, -, hgi⟩ := h a ha
-  have hm : 0 < X.mult a := Nat.pos_of_ne_zero (X.mem_support.1 ha)
+  have hm := X.mult_pos ha
   have hlow : ∀ l < X.mult a - 1, iteratedDeriv l g a = 0 := fun l hl ↦ by
     have := hgi a ha l (by omega)
     rw [ite_eq_right fun h ↦ hl.ne h.2] at this
@@ -95,17 +100,15 @@ theorem IsInterpolating.hasPeakFamily_pred (hω : IsBeurlingWeight ω)
   obtain ⟨G, hG, hgG, hGa, hord⟩ := exists_eq_sub_pow_mul hg a (X.mult a - 1) hlow
   have hGa1 : G a = 1 := by
     rw [hGa, hgi a ha _ (by omega), ite_eq_left ⟨rfl, rfl⟩]
-  refine ⟨G, hG, fun z ↦ (hgG z) ▸ hgb z, ?_, fun b hb hne ↦ ?_⟩
-  · rw [hGa1, norm_one, Real.exp_le_one_iff, neg_nonpos]
-    exact add_nonneg hA.le (mul_nonneg hB.le (hω.weight_nonneg a))
-  · rw [hord b hne]
-    exact le_analyticOrderAt_of_div_eq_zero hg fun l hl ↦ by
-      rw [hgi b hb l hl, ite_eq_right fun h ↦ hne h.1]
+  refine ⟨G, hG, fun z ↦ (hgG z) ▸ hgb z, exp_neg_le_norm_of_eq_one hω hA.le hB.le hGa1,
+    fun b hb hne ↦ ?_⟩
+  rw [hord b hne]
+  exact le_analyticOrderAt_of_div_eq_zero hg fun l hl ↦ by
+    rw [hgi b hb l hl, ite_eq_right fun h ↦ hne h.1]
 
 /-- A peak family with `m_λ ≤ k(λ) + 1` gives condition (i). -/
 theorem HasPeakFamily.conditionI (hω : IsBeurlingWeight ω) {k : ℂ → ℕ}
-    (h : HasPeakFamily ω X k) (hk : ∀ a, X.mult a ≤ k a + 1) : ConditionI (weight ω) X :=
-  by
+    (h : HasPeakFamily ω X k) (hk : ∀ a, X.mult a ≤ k a + 1) : ConditionI (weight ω) X := by
   obtain ⟨A, B, hA, hB, h⟩ := h
   obtain ⟨K, hK, hKq⟩ := hω.exists_bigWeight_le_mul 1
   refine (conditionI_iff_sum hω).2 ⟨2 * A + B * (K + 1) + 1, by positivity, fun a ha ↦ ?_⟩
@@ -129,8 +132,7 @@ theorem HasPeakFamily.conditionI (hω : IsBeurlingWeight ω) {k : ℂ → ℕ}
     (fun w hw ↦ ⟨mem_ball_iff_norm.2 (hmem w hw).2.2, (hmem w hw).2.1⟩) X.mult
     (fun w hw ↦ hgo w (hmem w hw).1 (hmem w hw).2.1) hg0
   have hlog : -(A + B * ρ) ≤ Real.log ‖g a‖ := by
-    have h1 := Real.log_le_log (Real.exp_pos _) hga
-    rw [Real.log_exp] at h1
+    have h1 := (Real.le_log_iff_exp_le (norm_pos_iff.2 hg0)).2 hga
     have h2 := mul_le_mul_of_nonneg_left (weight_le_bigWeight ω a) hB.le
     rw [← hρ] at h2
     linarith
@@ -146,7 +148,7 @@ theorem HasPeakFamily.conditionI (hω : IsBeurlingWeight ω) {k : ℂ → ℕ}
     nlinarith
   have hA' : 2 * A ≤ 2 * A * ρ := le_mul_of_one_le_right (by positivity) hρ1
   rw [hsum]
-  linear_combination hJ + hlog + hmk + hA' 
+  linear_combination hJ + hlog + hmk + hA'
 
 /-- **Theorem 4**, p. 3463: if `X` is `A_p`-interpolating, then condition (i) of Theorem 1
 holds. -/

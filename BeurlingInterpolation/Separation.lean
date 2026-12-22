@@ -32,43 +32,28 @@ structure LocalData (ω : ℝ → ℝ) (X : Variety) where
   ε : ℝ
   /-- The separation radii `δ_λ`. -/
   δ : ℂ → ℝ
+  /-- The constant is at least `1`. -/
   one_le_C : 1 ≤ C
+  /-- The number `ε` is positive. -/
   ε_pos : 0 < ε
+  /-- The number `ε` is at most `1`. -/
   ε_le_one : ε ≤ 1
+  /-- The separation radii are positive. -/
   δ_pos : ∀ a, 0 < δ a
+  /-- The separation radii are at most `1 / 4`. -/
   δ_le : ∀ a, δ a ≤ 1 / 4
+  /-- `m_λ ≤ C q(λ)`. -/
   mult_le : ∀ a ∈ X.support, X.mult a ≤ C * bigWeight ω a
   /-- `δ_λ` is not smaller than `e^{-C q(λ) / m_λ}`. -/
   mult_mul_log_le : ∀ a ∈ X.support, X.mult a * Real.log (1 / δ a) ≤ C * bigWeight ω a
   /-- The discs `D(λ, 2 δ_λ)` are pairwise disjoint. -/
   separated : ∀ a ∈ X.support, ∀ b ∈ X.support, a ≠ b → 4 * max (δ a) (δ b) ≤ ‖a - b‖
-  /-- Lemma 7 (ii). -/
+  /-- Lemma 7 (ii): `n(z, ε q(z)) ≤ C q(z)`. -/
   count_le : ∀ z, X.count z (ε * bigWeight ω z) ≤ C * bigWeight ω z
   /-- The estimate behind Claims 9 and 11. -/
   sum_log_le : ∀ a ∈ X.support, ∀ z, δ a ≤ ‖z - a‖ → ‖z - a‖ ≤ 2 * δ a →
     ∑ w ∈ X.near z (ε * bigWeight ω z), X.mult w * Real.log (bigWeight ω z / ‖w - z‖) ≤
       C * bigWeight ω z
-
-/-- The two consequences of condition (i) at a point of `Λ`: both summands of `N(λ, q(λ))` are
-bounded by `C q(λ)`. -/
-private theorem ConditionI.exists_sum_le (hω : IsBeurlingWeight ω)
-    (h : ConditionI (weight ω) X) :
-    ∃ C : ℝ, 0 < C ∧ ∀ a ∈ X.support,
-      ∑ w ∈ (X.near a (bigWeight ω a)).erase a, X.mult w * Real.log (bigWeight ω a / ‖w - a‖) ≤
-          C * bigWeight ω a ∧
-        X.mult a * Real.log (bigWeight ω a) ≤ C * bigWeight ω a := by
-  obtain ⟨C, hC, h⟩ := (conditionI_iff_sum hω).1 h
-  refine ⟨C, hC, fun a ha ↦ ?_⟩
-  have h1 : 0 ≤ ∑ w ∈ (X.near a (bigWeight ω a)).erase a,
-      X.mult w * Real.log (bigWeight ω a / ‖w - a‖) := by
-    refine Finset.sum_nonneg fun w hw ↦ mul_nonneg (by positivity) (Real.log_nonneg ?_)
-    obtain ⟨hne, hw⟩ := Finset.mem_erase.1 hw
-    rw [one_le_div (norm_pos_iff.2 (sub_ne_zero.2 hne))]
-    exact (X.mem_near.1 hw).2
-  have h2 : 0 ≤ X.mult a * Real.log (bigWeight ω a) :=
-    mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg (one_le_bigWeight ω a))
-  have := h a ha
-  exact ⟨by linarith, by linarith⟩
 
 /-- Two points of `Λ` are at distance at least `e^{-C q(λ) / m_λ}`. -/
 private theorem ConditionI.exists_exp_le_norm_sub (hω : IsBeurlingWeight ω)
@@ -80,8 +65,7 @@ private theorem ConditionI.exists_exp_le_norm_sub (hω : IsBeurlingWeight ω)
   refine ⟨C₀ * K, by positivity, fun a ha b hb hab ↦ ?_⟩
   have hqa := one_le_bigWeight ω a
   have hqb := one_le_bigWeight ω b
-  have hm : (0 : ℝ) < X.mult a := by
-    exact_mod_cast Nat.pos_of_ne_zero (X.mem_support.1 ha)
+  have hm : (0 : ℝ) < X.mult a := Nat.cast_pos.2 (X.mult_pos ha)
   rcases le_or_gt 1 ‖a - b‖ with h1 | h1
   · refine le_trans (Real.exp_le_one_iff.2 ?_) h1
     rw [neg_mul, neg_div, neg_nonpos]
@@ -94,12 +78,9 @@ private theorem ConditionI.exists_exp_le_norm_sub (hω : IsBeurlingWeight ω)
     Finset.mem_erase.2 ⟨hab, X.mem_near.2 ⟨ha, by linarith⟩⟩
   have hterm : X.mult a * Real.log (bigWeight ω b / ‖a - b‖) ≤ C₀ * bigWeight ω b := by
     refine le_trans ?_ (h₀ b hb).1
-    refine Finset.single_le_sum (f := fun w ↦ (X.mult w : ℝ) *
-      Real.log (bigWeight ω b / ‖w - b‖)) (fun w hw ↦ ?_) hmem
-    obtain ⟨hne, hw⟩ := Finset.mem_erase.1 hw
-    refine mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg ?_)
-    rw [one_le_div (norm_pos_iff.2 (sub_ne_zero.2 hne))]
-    exact (X.mem_near.1 hw).2
+    exact Finset.single_le_sum (f := fun w ↦ (X.mult w : ℝ) *
+      Real.log (bigWeight ω b / ‖w - b‖)) (fun w hw ↦
+        mul_nonneg (Nat.cast_nonneg _) (X.log_div_norm_sub_nonneg hw)) hmem
   have hlog : -Real.log ‖a - b‖ ≤ Real.log (bigWeight ω b / ‖a - b‖) := by
     rw [Real.log_div (bigWeight_pos ω b).ne' hpos.ne']
     linarith [Real.log_nonneg hqb]
@@ -117,28 +98,26 @@ private theorem ConditionI.exists_count_half_le (hω : IsBeurlingWeight ω)
   refine ⟨C₀ / Real.log 2 + C₁, by positivity, fun a ha ↦ ?_⟩
   have hq := bigWeight_pos ω a
   set S := (X.near a (bigWeight ω a / 2)).erase a with hS
-  have hsub : S ⊆ (X.near a (bigWeight ω a)).erase a := by
-    refine Finset.erase_subset_erase _ fun w hw ↦ ?_
-    rw [X.mem_near] at hw ⊢
-    exact ⟨hw.1, by linarith [hw.2]⟩
+  have hsub : S ⊆ (X.near a (bigWeight ω a)).erase a :=
+    Finset.erase_subset_erase _ (X.near_mono a (half_le_self hq.le))
   have h2 : (∑ w ∈ S, (X.mult w : ℝ)) * Real.log 2 ≤ C₀ * bigWeight ω a := by
     rw [Finset.sum_mul]
     refine le_trans ?_ (h₀ a ha).1
     refine (Finset.sum_le_sum fun w hw ↦ ?_).trans
-      (Finset.sum_le_sum_of_subset_of_nonneg hsub fun w hw _ ↦ ?_)
-    · obtain ⟨hne, hw⟩ := Finset.mem_erase.1 hw
-      have hpos : 0 < ‖w - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
-      refine mul_le_mul_of_nonneg_left (Real.log_le_log two_pos ?_) (Nat.cast_nonneg _)
-      rw [le_div_iff₀ hpos]
-      linarith [(X.mem_near.1 hw).2]
-    · obtain ⟨hne, hw⟩ := Finset.mem_erase.1 hw
-      refine mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg ?_)
-      rw [one_le_div (norm_pos_iff.2 (sub_ne_zero.2 hne))]
-      exact (X.mem_near.1 hw).2
+      (Finset.sum_le_sum_of_subset_of_nonneg hsub fun w hw _ ↦
+        mul_nonneg (Nat.cast_nonneg _) (X.log_div_norm_sub_nonneg hw))
+    refine mul_le_mul_of_nonneg_left (Real.log_le_log two_pos ?_) (Nat.cast_nonneg _)
+    rw [le_div_iff₀ (X.norm_sub_pos_of_mem_near_erase hw)]
+    linarith [(X.mem_near.1 (Finset.mem_of_mem_erase hw)).2]
   have hmem : a ∈ X.near a (bigWeight ω a / 2) :=
     X.mem_near.2 ⟨ha, by rw [sub_self, norm_zero]; positivity⟩
   rw [X.count_eq_sum, ← Finset.sum_erase_add _ _ hmem, ← hS, add_mul, div_mul_eq_mul_div]
   exact add_le_add ((le_div_iff₀ hl).2 h2) (h₁ a ha)
+
+/-- If `x ≤ K y` and `ε K ≤ 1/4`, then `ε x ≤ y / 4`. -/
+private theorem mul_le_div_four {ε K x y : ℝ} (hε : 0 ≤ ε) (hεK : ε * K ≤ 1 / 4) (hy : 0 ≤ y)
+    (h : x ≤ K * y) : ε * x ≤ y / 4 := by
+  linarith [mul_le_mul_of_nonneg_left h hε, mul_le_mul_of_nonneg_right hεK hy, mul_assoc ε K y]
 
 /-- Lemma 7 (ii) for `q`, with the radius `ε` explicit in terms of the constants of (e), (f). -/
 private theorem count_le_of_count_half_le {C₂ K₁ K₂ ε₁ ε : ℝ} (hC₂ : 0 < C₂)
@@ -156,9 +135,7 @@ private theorem count_le_of_count_half_le {C₂ K₁ K₂ ε₁ ε : ℝ} (hC₂
     hf a z (haz.trans (mul_le_mul_of_nonneg_right hεε hq.le))
   have h2 : bigWeight ω a ≤ K₁ * bigWeight ω z :=
     he a z (haz.trans (mul_le_mul_of_nonneg_right hε1 hq.le))
-  have h3 : ε * bigWeight ω z ≤ bigWeight ω a / 4 := by
-    have := (mul_le_mul_of_nonneg_left h1 hε).trans_eq (mul_assoc _ _ _).symm
-    linarith [mul_le_mul_of_nonneg_right hεK (bigWeight_pos ω a).le]
+  have h3 := mul_le_div_four hε hεK (bigWeight_pos ω a).le h1
   have h4 : X.count z (ε * bigWeight ω z) ≤ X.count a (bigWeight ω a / 2) := by
     refine X.count_le_count (closedBall_subset_closedBall' ?_)
     rw [dist_comm, dist_eq_norm]
@@ -167,7 +144,28 @@ private theorem count_le_of_count_half_le {C₂ K₁ K₂ ε₁ ε : ℝ} (hC₂
   rw [mul_assoc]
   exact mul_le_mul_of_nonneg_left h2 hC₂.le
 
-/-- The logarithmic sum on the annulus `δ ≤ |z - λ| ≤ 2 δ`. -/
+/-- The terms with `w ≠ λ` of the logarithmic sum on the annulus `δ ≤ |z - λ| ≤ 2 δ`: `w` is in
+`D(λ, q(λ) / 2)`, and the centre `z` can be replaced by `λ`. -/
+private theorem log_div_le_of_annulus {a z w : ℂ} {δ ε K : ℝ} (hδ : 0 < δ) (hK : 1 ≤ K)
+    (hε : 0 ≤ ε) (hεK : ε * K ≤ 1 / 4) (hza : bigWeight ω z ≤ K * bigWeight ω a)
+    (hsep : 4 * δ ≤ ‖w - a‖) (hz : ‖z - a‖ ≤ 2 * δ) (hw : ‖w - z‖ ≤ ε * bigWeight ω z) :
+    ‖w - a‖ ≤ bigWeight ω a / 2 ∧ Real.log (bigWeight ω z / ‖w - z‖) ≤
+      Real.log (2 * K) + Real.log (bigWeight ω a / ‖w - a‖) := by
+  have hqa := bigWeight_pos ω a
+  have hqz := bigWeight_pos ω z
+  have h1 : ‖w - a‖ ≤ ‖w - z‖ + ‖z - a‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+  have h2 : ‖w - a‖ / 2 ≤ ‖w - z‖ := by linarith
+  have h3 := mul_le_div_four hε hεK hqa.le hza
+  have hwa : 0 < ‖w - a‖ := by linarith
+  have hwz : 0 < ‖w - z‖ := by linarith
+  refine ⟨by linarith, ?_⟩
+  rw [← Real.log_mul (by positivity) (by positivity)]
+  refine Real.log_le_log (by positivity) ?_
+  refine (div_le_div₀ (by positivity) hza (by positivity) h2).trans_eq ?_
+  field_simp
+
+/-- The logarithmic sum on the annulus `δ ≤ |z - λ| ≤ 2 δ`. The term `w = λ` is bounded with the
+lower bound of `δ`, and the others by the sum in condition (i) at `λ`. -/
 private theorem sum_log_le_of_annulus {a z : ℂ} {δ ε K C₀ C₁ C₂ C₃ : ℝ}
     (hδ : 0 < δ) (hδ4 : δ ≤ 1 / 4) (hK : 1 ≤ K) (hε : 0 ≤ ε) (hεK : ε * K ≤ 1 / 4)
     (hsep : ∀ w ∈ X.support, w ≠ a → 4 * δ ≤ ‖w - a‖)
@@ -213,36 +211,20 @@ private theorem sum_log_le_of_annulus {a z : ℂ} {δ ε K C₀ C₁ C₂ C₃ :
     intro w hw
     obtain ⟨hne, hw⟩ := Finset.mem_erase.1 hw
     obtain ⟨hwX, hwz⟩ := X.mem_near.1 hw
-    have h4 := hsep w hwX hne
-    have h5 : ‖w - a‖ ≤ ‖w - z‖ + ‖z - a‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-    have h6 : ‖w - a‖ / 2 ≤ ‖w - z‖ := by linarith
-    have h7 : ε * bigWeight ω z ≤ bigWeight ω a / 4 := by
-      have := (mul_le_mul_of_nonneg_left hza hε).trans_eq (mul_assoc _ _ _).symm
-      linarith [mul_le_mul_of_nonneg_right hεK (bigWeight_pos ω a).le]
-    have hwa : 0 < ‖w - a‖ := by linarith
-    have hwz0 : 0 < ‖w - z‖ := by linarith
-    refine ⟨Finset.mem_erase.2 ⟨hne, X.mem_near.2 ⟨hwX, by linarith⟩⟩, ?_⟩
-    rw [← Real.log_mul (by positivity) (by positivity)]
-    refine Real.log_le_log (by positivity) ?_
-    refine (div_le_div₀ (by positivity) hza (by positivity) h6).trans_eq ?_
-    field_simp
+    obtain ⟨h4, h5⟩ := log_div_le_of_annulus hδ hK hε hεK hza (hsep w hwX hne) h2 hwz
+    exact ⟨Finset.mem_erase.2 ⟨hne, X.mem_near.2 ⟨hwX, h4⟩⟩, h5⟩
   have hsub : N.erase a ⊆ (X.near a (bigWeight ω a / 2)).erase a := fun w h ↦ (hw w h).1
-  have hsub' : (X.near a (bigWeight ω a / 2)).erase a ⊆ (X.near a (bigWeight ω a)).erase a := by
-    refine Finset.erase_subset_erase _ fun w h ↦ ?_
-    rw [X.mem_near] at h ⊢
-    exact ⟨h.1, by linarith [h.2]⟩
+  have hsub' : (X.near a (bigWeight ω a / 2)).erase a ⊆ (X.near a (bigWeight ω a)).erase a :=
+    Finset.erase_subset_erase _ (X.near_mono a (half_le_self (bigWeight_pos ω a).le))
   have hm' : ∑ w ∈ N.erase a, (X.mult w : ℝ) ≤ C₂ * bigWeight ω a := by
     refine le_trans ?_ hcount
     rw [X.count_eq_sum]
     exact Finset.sum_le_sum_of_subset_of_nonneg (hsub.trans (Finset.erase_subset _ _))
       fun _ _ _ ↦ Nat.cast_nonneg _
   have hS : ∑ w ∈ N.erase a, X.mult w * Real.log (bigWeight ω a / ‖w - a‖) ≤
-      C₀ * bigWeight ω a := by
-    refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg (hsub.trans hsub') fun w h _ ↦ ?_) hsum
-    obtain ⟨hne, h⟩ := Finset.mem_erase.1 h
-    refine mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg ?_)
-    rw [one_le_div (norm_pos_iff.2 (sub_ne_zero.2 hne))]
-    exact (X.mem_near.1 h).2
+      C₀ * bigWeight ω a :=
+    (Finset.sum_le_sum_of_subset_of_nonneg (hsub.trans hsub') fun w h _ ↦
+      mul_nonneg (Nat.cast_nonneg _) (X.log_div_norm_sub_nonneg h)).trans hsum
   have hrest : ∑ w ∈ N.erase a, T w ≤
       Real.log (2 * K) * ∑ w ∈ N.erase a, (X.mult w : ℝ) +
         ∑ w ∈ N.erase a, X.mult w * Real.log (bigWeight ω a / ‖w - a‖) := by
@@ -255,44 +237,31 @@ private theorem sum_log_le_of_annulus {a z : ℂ} {δ ε K C₀ C₁ C₂ C₃ :
   have := mul_le_mul_of_nonneg_left hm' h2K
   linarith
 
-/-- Condition (i) provides the local data. -/
-theorem ConditionI.nonempty_localData (hω : IsBeurlingWeight ω) (h : ConditionI (weight ω) X) :
-    Nonempty (LocalData ω X) := by
-  obtain ⟨C₀, hC₀, h₀⟩ := h.exists_sum_le hω
+/-- The separation radii: `δ_λ = e^{-C q(λ) / m_λ} / 8` at the points of `Λ`. The discs
+`D(λ, 2 δ_λ)` are pairwise disjoint, and `m_λ log (1 / δ_λ) ≤ C q(λ)`. -/
+private theorem ConditionI.exists_separation_radii (hω : IsBeurlingWeight ω)
+    (h : ConditionI (weight ω) X) :
+    ∃ (δ : ℂ → ℝ) (C : ℝ), 0 < C ∧ (∀ a, 0 < δ a) ∧ (∀ a, δ a ≤ 1 / 4) ∧
+      (∀ a ∈ X.support, ∀ b ∈ X.support, a ≠ b → 4 * δ a ≤ ‖a - b‖) ∧
+      ∀ a ∈ X.support, X.mult a * Real.log (1 / δ a) ≤ C * bigWeight ω a := by
   obtain ⟨C₁, hC₁, h₁⟩ := h.exists_mult_le hω
-  obtain ⟨C₂, hC₂, h₂⟩ := h.exists_count_half_le hω
   obtain ⟨C₄, hC₄, h₄⟩ := h.exists_exp_le_norm_sub hω
-  obtain ⟨K₁, hK₁, he⟩ := hω.exists_bigWeight_le_mul 1
-  obtain ⟨ε₁, K₂, hε₁, hε₁1, -, hf⟩ := hω.exists_bigWeight_le_mul_of_near
-  set K := max K₁ K₂
-  have hK1 : 1 ≤ K := hK₁.trans (le_max_left _ _)
-  set ε := min ε₁ (1 / (4 * K))
-  have hε : 0 < ε := lt_min hε₁ (by positivity)
-  have hε1 : ε ≤ 1 := (min_le_left _ _).trans hε₁1
-  have hεK : ε * K ≤ 1 / 4 := by
-    refine (mul_le_mul_of_nonneg_right (min_le_right _ _) (by positivity)).trans_eq ?_
-    field_simp
   set δ : ℂ → ℝ := fun a ↦
     Real.exp (-C₄ * bigWeight ω a / (max (X.mult a) 1 : ℕ)) / 8 with hδdef
-  have hδ : ∀ a, 0 < δ a := fun a ↦ by positivity
-  have hδ8 : ∀ a, δ a ≤ 1 / 4 := fun a ↦ by
-    have : Real.exp (-C₄ * bigWeight ω a / (max (X.mult a) 1 : ℕ)) ≤ 1 := by
+  have hmax : ∀ a ∈ X.support, max (X.mult a) 1 = X.mult a := fun a ha ↦
+    max_eq_left (X.mult_pos ha)
+  refine ⟨δ, 3 * C₁ + C₄, by positivity, fun a ↦ by positivity, fun a ↦ ?_,
+    fun a ha b hb hab ↦ ?_, fun a ha ↦ ?_⟩
+  · have : Real.exp (-C₄ * bigWeight ω a / (max (X.mult a) 1 : ℕ)) ≤ 1 := by
       rw [Real.exp_le_one_iff, neg_mul, neg_div, neg_nonpos]
       have := bigWeight_pos ω a
       positivity
     simp only [hδdef]
     linarith
-  have hmax : ∀ a ∈ X.support, max (X.mult a) 1 = X.mult a := fun a ha ↦
-    max_eq_left (Nat.pos_of_ne_zero (X.mem_support.1 ha))
-  have hsep : ∀ a ∈ X.support, ∀ b ∈ X.support, a ≠ b → 4 * δ a ≤ ‖a - b‖ := by
-    intro a ha b hb hab
-    have := h₄ a ha b hb hab
+  · have := h₄ a ha b hb hab
     simp only [hδdef, hmax a ha]
     linarith [Real.exp_pos (-C₄ * bigWeight ω a / X.mult a)]
-  have hlogδ : ∀ a ∈ X.support, X.mult a * Real.log (1 / δ a) ≤
-      (3 * C₁ + C₄) * bigWeight ω a := by
-    intro a ha
-    have hm : (X.mult a : ℝ) ≠ 0 := by exact_mod_cast X.mem_support.1 ha
+  · have hm : (X.mult a : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (X.mem_support.1 ha)
     have h8 : Real.log 8 ≤ 3 := by
       rw [show (8 : ℝ) = 2 ^ 3 by norm_num, Real.log_pow]
       have := Real.log_le_sub_one_of_pos (two_pos (α := ℝ))
@@ -307,11 +276,29 @@ theorem ConditionI.nonempty_localData (hω : IsBeurlingWeight ω) (h : Condition
     have h3 := mul_le_mul_of_nonneg_left h8 (Nat.cast_nonneg (α := ℝ) (X.mult a))
     rw [heq]
     linarith [h₁ a ha]
+
+/-- Condition (i) provides the local data. -/
+theorem ConditionI.nonempty_localData (hω : IsBeurlingWeight ω) (h : ConditionI (weight ω) X) :
+    Nonempty (LocalData ω X) := by
+  obtain ⟨C₀, hC₀, h₀⟩ := h.exists_sum_le hω
+  obtain ⟨C₁, hC₁, h₁⟩ := h.exists_mult_le hω
+  obtain ⟨C₂, hC₂, h₂⟩ := h.exists_count_half_le hω
+  obtain ⟨δ, C₃, hC₃, hδ, hδ4, hsep, hlogδ⟩ := h.exists_separation_radii hω
+  obtain ⟨K₁, hK₁, he⟩ := hω.exists_bigWeight_le_mul 1
+  obtain ⟨ε₁, K₂, hε₁, hε₁1, -, hf⟩ := hω.exists_bigWeight_le_mul_of_near
+  set K := max K₁ K₂
+  have hK1 : 1 ≤ K := hK₁.trans (le_max_left _ _)
+  set ε := min ε₁ (1 / (4 * K))
+  have hε : 0 < ε := lt_min hε₁ (by positivity)
+  have hε1 : ε ≤ 1 := (min_le_left _ _).trans hε₁1
+  have hεK : ε * K ≤ 1 / 4 := by
+    refine (mul_le_mul_of_nonneg_right (min_le_right _ _) (by positivity)).trans_eq ?_
+    field_simp
   have hlK : 0 ≤ Real.log K := Real.log_nonneg hK1
   have hl2K : 0 ≤ Real.log (2 * K) := Real.log_nonneg (by linarith)
-  set B := C₁ * Real.log K + C₀ + (3 * C₁ + C₄) + Real.log (2 * K) * C₂ + C₀ with hBdef
+  set B := C₁ * Real.log K + C₀ + C₃ + Real.log (2 * K) * C₂ + C₀ with hBdef
   have hB : 0 ≤ B := by positivity
-  set C := 1 + C₁ + C₂ * K + (3 * C₁ + C₄) + B * K
+  set C := 1 + C₁ + C₂ * K + C₃ + B * K
   have hCK : 0 ≤ C₂ * K := by positivity
   have hBK : 0 ≤ B * K := by positivity
   have hmul : ∀ {c : ℝ}, c ≤ C → ∀ z : ℂ, c * bigWeight ω z ≤ C * bigWeight ω z :=
@@ -324,7 +311,7 @@ theorem ConditionI.nonempty_localData (hω : IsBeurlingWeight ω) (h : Condition
       (mul_le_mul_of_nonneg_right (le_max_right _ _) (bigWeight_pos ω z).le)
   refine ⟨
     { C := C, ε := ε, δ := δ, one_le_C := by linarith, ε_pos := hε, ε_le_one := hε1,
-      δ_pos := hδ, δ_le := hδ8
+      δ_pos := hδ, δ_le := hδ4
       mult_le := fun a ha ↦ (h₁ a ha).trans (hmul (by linarith) a)
       mult_mul_log_le := fun a ha ↦ (hlogδ a ha).trans (hmul (by linarith) a)
       separated := fun a ha b hb hab ↦ ?_
@@ -335,12 +322,12 @@ theorem ConditionI.nonempty_localData (hω : IsBeurlingWeight ω) (h : Condition
     · exact hsep a ha b hb hab
     · rw [norm_sub_rev]
       exact hsep b hb a ha hab.symm
-  · have hz1 : ‖z - a‖ ≤ 1 := by linarith [hδ8 a]
+  · have hz1 : ‖z - a‖ ≤ 1 := by linarith [hδ4 a]
     have hza : bigWeight ω z ≤ K * bigWeight ω a :=
       heK z a (by linarith [one_le_bigWeight ω a])
     have haz : bigWeight ω a ≤ K * bigWeight ω z :=
       heK a z (by rw [norm_sub_rev]; linarith [one_le_bigWeight ω z])
-    refine (sum_log_le_of_annulus (hδ a) (hδ8 a) hK1 hε.le hεK
+    refine (sum_log_le_of_annulus (hδ a) (hδ4 a) hK1 hε.le hεK
       (fun w hw hne ↦ by rw [norm_sub_rev]; exact hsep a ha w hw hne.symm) h1 h2 hza
       (h₀ a ha).1 (h₀ a ha).2 (h₁ a ha) (h₂ a ha) (hlogδ a ha)).trans ?_
     rw [← hBdef]
@@ -360,8 +347,7 @@ theorem lemma7_i (hω : IsBeurlingWeight ω) (h : ConditionI (weight ω) X) :
     intro a ha b hb hab
     refine le_trans ?_ (h a ha b hb hab)
     rw [← Real.exp_add, Real.exp_le_exp]
-    have hm : (1 : ℝ) ≤ X.mult a := by
-      exact_mod_cast Nat.pos_of_ne_zero (X.mem_support.1 ha)
+    have hm : (1 : ℝ) ≤ X.mult a := Nat.one_le_cast.2 (X.mult_pos ha)
     have hm0 : (0 : ℝ) < X.mult a := by linarith
     rw [le_div_iff₀ hm0, add_mul, div_mul_cancel₀ _ hm0.ne']
     have h1 := mul_le_mul_of_nonneg_left (hω.bigWeight_le_one_add a) hC.le
