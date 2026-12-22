@@ -15,3 +15,6 @@
      and `ε' q a ≤ d.ε q z_i`. Hence `n(a, c q a) ≤ ∑_i n(z_i, d.ε q z_i) ≤ N d.C max_i q z_i ≤ N d.C K q a` ((e) with constant `c`).
 * **isInterpolating_iff_conditionI**: (⇒) Theorem 1. (⇐) `c = max C 1`, `ω' = cω`; `ω ≥ 0` gives `|Im a| ≤ cω|a|`. Condition (ii) for `ω'` is trivial (every term has `X.mult a = 0`), (i) by the previous lemma. So `X` is interpolating for `weight ω'`,
   and `weight ω ≤ weight ω' ≤ c · weight ω`: `isInterpolating_congr`.
+
+## Implementation notes
+The comparison and the covering of **ConditionI.const_mul** are the private lemmas `exists_bigWeight_le_of_region` and `exists_count_le_of_region`. Condition (ii) for `cω` in **isInterpolating_iff_conditionI** is immediate because `carlesonSum` is a sum of zeros.

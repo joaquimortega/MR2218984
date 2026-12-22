@@ -21,20 +21,18 @@ of length `ω(x_n)` and a convolution at the scale `10 ω(x_n)`. We use an expli
 The means `X⁻¹ ∫₀^X` of the proof are written as `∫₀^1 f (s X) ds`, which makes them continuous
 everywhere and monotone without any differentiation. The function `ω` is extended to the negative
 half-line by `ω 0`.
-
 -/
 
 @[expose] public noncomputable section
 
-open Complex Set MeasureTheory Metric Filter Laplacian
-open scoped ENNReal Topology ComplexConjugate
+open Complex Set MeasureTheory Laplacian
 
 namespace MOO
 
 variable {ω : ℝ → ℝ}
 
 /-- The mean of `f` on the segment from `0` to `X`. -/
-private noncomputable def segmentMean (f : ℝ → ℝ) (X : ℝ) : ℝ :=
+private def segmentMean (f : ℝ → ℝ) (X : ℝ) : ℝ :=
   ∫ s in (0 : ℝ)..1, f (s * X)
 
 private theorem continuous_segmentMean {f : ℝ → ℝ} (hf : Continuous f) :
@@ -46,7 +44,6 @@ private theorem hasDerivAt_segmentMean {f : ℝ → ℝ} (hf : Continuous f) {X 
     HasDerivAt (segmentMean f) ((f X - segmentMean f X) / X) X := by
   have h : ∀ Y : ℝ, Y * segmentMean f Y = ∫ t in (0 : ℝ)..Y, f t := fun Y ↦ by
     simp [segmentMean]
-  --.smul_integral_comp_mul_right (a := 0) (b := 1) f Y
   have h1 : HasDerivAt (fun Y ↦ (∫ t in (0 : ℝ)..Y, f t) / Y)
       ((f X * X - (∫ t in (0 : ℝ)..X, f t) * 1) / X ^ 2) X :=
     (hf.integral_hasStrictDerivAt 0 X).hasDerivAt.div (hasDerivAt_id X) hX.ne'
@@ -95,7 +92,7 @@ private theorem half_le_segmentMean {f : ℝ → ℝ} (hf : Continuous f) (hm : 
 /-- The twice averaged `ω`: a minorant of `ω` of class `C²` on `(0, ∞)`, with the same growth and
 with a second derivative bounded below by `-2 ω Y / Y²`. -/
 private theorem exists_double_mean (hω : IsBeurlingWeight ω) {D : ℝ} (hD0 : 0 ≤ D)
-    (hD : ∀ s t : ℝ, 0 ≤ s → 0 ≤ t → ω (s + t) ≤ ω s + ω t + D) :
+    (hD : ∀ s t u : ℝ, 0 ≤ s → 0 ≤ t → 0 ≤ u → s ≤ t + u → ω s ≤ ω t + ω u + D) :
     ∃ W V V' : ℝ → ℝ, ContinuousOn V (Ioi 0) ∧ ContinuousOn V' (Ioi 0) ∧
       ∀ Y, 0 < Y → HasDerivAt W (V Y) Y ∧ HasDerivAt V (V' Y) Y ∧ 0 ≤ V Y ∧
         -(2 * ω Y) / Y ^ 2 ≤ V' Y ∧ W Y ≤ ω Y ∧ 1 + ω Y ≤ (16 + 3 * D) * (1 + W Y) := by
@@ -119,8 +116,7 @@ private theorem exists_double_mean (hω : IsBeurlingWeight ω) {D : ℝ} (hD0 : 
   have hW₁le : ∀ X, 0 ≤ X → W₁ X ≤ ω X := fun X hX ↦ hgω X hX ▸ segmentMean_le hgc hgm hX
   have hW₂le : ∀ X, 0 ≤ X → W₂ X ≤ W₁ X := fun X hX ↦ segmentMean_le hW₁c hW₁m hX
   have hhalf : ∀ X, 0 ≤ X → ω X ≤ 2 * ω (X / 2) + D := fun X hX ↦ by
-    have := hD (X / 2) (X / 2) (by positivity) (by positivity)
-    rw [add_halves] at this
+    have := hD X (X / 2) (X / 2) hX (by positivity) (by positivity) (add_halves X).ge
     linarith
   have hlow : ∀ X, 0 ≤ X → 1 + ω X ≤ (16 + 3 * D) * (1 + W₂ X) := fun X hX ↦ by
     have hX2 : 0 ≤ X / 2 := by positivity
@@ -161,30 +157,18 @@ private theorem exists_deriv_comp_sqrt {W V V' : ℝ → ℝ}
     (hmV : ∀ Y, 0 < Y → m Y ≤ V' Y) :
     ContDiff ℝ 2 (fun x ↦ W (√(T ^ 2 + x ^ 2))) ∧
       ∀ x, m (√(T ^ 2 + x ^ 2)) ≤ deriv (deriv fun x ↦ W (√(T ^ 2 + x ^ 2))) x := by
-  set X : ℝ → ℝ := fun x ↦ √(T ^ 2 + x ^ 2) with hX
+  set X : ℝ → ℝ := fun x ↦ √(T ^ 2 + x ^ 2)
   have hsq : ∀ x, 0 < T ^ 2 + x ^ 2 := fun x ↦ by positivity
   have hX0 : ∀ x, 0 < X x := fun x ↦ Real.sqrt_pos.2 (hsq x)
-  have hXsq : ∀ x, X x ^ 2 = T ^ 2 + x ^ 2 := fun x ↦ Real.sq_sqrt (hsq x).le
   have hXx : ∀ x, |x| ≤ X x := fun x ↦ Real.abs_le_sqrt (le_add_of_nonneg_left (sq_nonneg _))
-  have hXd : ∀ x, HasDerivAt X (x / X x) x := fun x ↦ by
-    refine (((hasDerivAt_pow 2 x).const_add (T ^ 2)).sqrt (hsq x).ne').congr_deriv ?_
-    have := (hX0 x).ne'
-    simp only [hX] at this ⊢
-    field_simp
-    ring
+  have hXd : ∀ x, HasDerivAt X (x / X x) x := fun x ↦ hasDerivAt_sqrt_const_add_sq (hsq x)
   set R : ℝ → ℝ := fun x ↦ W (X x)
   set R' : ℝ → ℝ := fun x ↦ V (X x) * (x / X x)
   set R'' : ℝ → ℝ := fun x ↦
     V' (X x) * (x / X x) * (x / X x) + V (X x) * (T ^ 2 / X x ^ 3) with hR''
   have hRd : ∀ x, HasDerivAt R (R' x) x := fun x ↦ (hW _ (hX0 x)).comp x (hXd x)
-  have hRd' : ∀ x, HasDerivAt R' (R'' x) x := fun x ↦ by
-    have hq : HasDerivAt (fun x ↦ x / X x) (T ^ 2 / X x ^ 3) x := by
-      refine ((hasDerivAt_id x).div (hXd x) (hX0 x).ne').congr_deriv ?_
-      have := (hX0 x).ne'
-      simp only [id_eq]
-      field_simp
-      linear_combination hXsq x
-    exact ((hV _ (hX0 x)).comp x (hXd x)).mul hq
+  have hRd' : ∀ x, HasDerivAt R' (R'' x) x := fun x ↦
+    ((hV _ (hX0 x)).comp x (hXd x)).mul (hasDerivAt_div_sqrt_const_add_sq (hsq x))
   have hd1 : deriv R = R' := funext fun x ↦ (hRd x).deriv
   have hd2 : deriv R' = R'' := funext fun x ↦ (hRd' x).deriv
   have hXc : Continuous X := by fun_prop
@@ -195,37 +179,30 @@ private theorem exists_deriv_comp_sqrt {W V V' : ℝ → ℝ}
     have h3 : Continuous fun x ↦ x / X x := continuous_id.div hXc hX0'
     exact ((h2.mul h3).mul h3).add
       (h1.mul (continuous_const.div (hXc.pow 3) fun x ↦ pow_ne_zero 3 (hX0' x)))
-  refine ⟨?_, fun x ↦ ?_⟩
-  · rw [show (2 : WithTop ℕ∞) = 1 + 1 from rfl, contDiff_succ_iff_deriv, hd1]
-    refine ⟨fun x ↦ (hRd x).differentiableAt, by simp, ?_⟩
-    rw [contDiff_one_iff_deriv, hd2]
-    exact ⟨fun x ↦ (hRd' x).differentiableAt, hR''c⟩
-  · rw [hd1, hd2]
-    have hY := hX0 x
-    have hxX : (x / X x) * (x / X x) ≤ 1 := by
-      have : |x / X x| ≤ 1 := by
-        rw [abs_div, abs_of_pos hY, div_le_one hY]
-        exact hXx x
-      rw [← abs_mul_abs_self]
-      exact (mul_le_mul this this (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
-    have h2 : m (X x) ≤ V' (X x) * ((x / X x) * (x / X x)) := by
-      refine le_trans ?_ (mul_le_mul_of_nonneg_right (hmV _ hY) (mul_self_nonneg _))
-      nlinarith [mul_le_mul_of_nonpos_left hxX (hm _ hY)]
-    have h3 : 0 ≤ V (X x) * (T ^ 2 / X x ^ 3) := mul_nonneg (hV0 _ hY) (by positivity)
-    change m (X x) ≤ R'' x
-    simp only [hR'']
-    rw [mul_assoc (V' (X x))]
-    linarith
+  refine ⟨contDiffOn_univ.1 (contDiffOn_two_of_hasDerivAt isOpen_univ (fun x _ ↦ hRd x)
+    (fun x _ ↦ hRd' x) hR''c.continuousOn), fun x ↦ ?_⟩
+  rw [hd1, hd2]
+  have hY := hX0 x
+  have hxX : (x / X x) * (x / X x) ≤ 1 := by
+    have : |x / X x| ≤ 1 := by
+      rw [abs_div, abs_of_pos hY, div_le_one hY]
+      exact hXx x
+    rw [← abs_mul_abs_self]
+    exact (mul_le_mul this this (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
+  have h2 : m (X x) ≤ V' (X x) * ((x / X x) * (x / X x)) := by
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right (hmV _ hY) (mul_self_nonneg _))
+    nlinarith [mul_le_mul_of_nonpos_left hxX (hm _ hY)]
+  have h3 : 0 ≤ V (X x) * (T ^ 2 / X x ^ 3) := mul_nonneg (hV0 _ hY) (by positivity)
+  change m (X x) ≤ R'' x
+  simp only [hR'']
+  rw [mul_assoc (V' (X x))]
+  linarith
 
 /-- A smooth radius `R x`, comparable to `1 + ω |x|`, as large as wanted, with `R R'' ≥ -2`. -/
 theorem IsBeurlingWeight.exists_radius (hω : IsBeurlingWeight ω) {A : ℝ} (hA : 1 ≤ A) :
     ∃ R : ℝ → ℝ, ContDiff ℝ 2 R ∧ (∀ x, A * (1 + ω |x|) ≤ R x) ∧
       (∃ C : ℝ, 0 < C ∧ ∀ x, R x ≤ C * (1 + ω |x|)) ∧ ∀ x, -2 ≤ R x * deriv (deriv R) x := by
-  obtain ⟨D, hD⟩ := hω.exists_subadditive
-  have hD0 : 0 ≤ D := by
-    have := hD 0 0 le_rfl le_rfl
-    simp only [add_zero, hω.map_zero] at this
-    linarith
+  obtain ⟨D, hD0, hD⟩ := hω.exists_le_add_add
   obtain ⟨W, V, V', hVc, hV'c, h⟩ := exists_double_mean hω hD0 hD
   set A' := (16 + 3 * D) * A with hA'
   have hA'1 : 1 ≤ A' := one_le_mul_of_one_le_of_one_le (by linarith) hA
@@ -262,8 +239,7 @@ theorem IsBeurlingWeight.exists_radius (hω : IsBeurlingWeight ω) {A : ℝ} (hA
   · have := hω.nonneg hT0.le
     positivity
   · have h1 : ω (X x) ≤ ω T + ω |x| + D :=
-      (hω.monotoneOn (hX0 x).le (add_nonneg hT0.le (abs_nonneg x)) (hXle x)).trans
-        (hD _ _ hT0.le (abs_nonneg x))
+      hD _ _ _ (hX0 x).le hT0.le (abs_nonneg x) (hXle x)
     have h2 := hω.nonneg hT0.le
     have h3 := hω.nonneg (abs_nonneg x)
     refine (hRup x).trans ?_
@@ -298,6 +274,7 @@ theorem IsBeurlingWeight.exists_radius (hω : IsBeurlingWeight ω) {A : ℝ} (hA
 def profile (u : ℝ) : ℝ :=
   if |u| ≤ 1 then (3 + 6 * u ^ 2 - u ^ 4) / 8 else |u|
 
+/-- `|u| ≤ θ u`. -/
 theorem abs_le_profile (u : ℝ) : |u| ≤ profile u := by
   unfold profile
   split_ifs with h
@@ -311,6 +288,7 @@ theorem abs_le_profile (u : ℝ) : |u| ≤ profile u := by
     linarith
   · exact le_rfl
 
+/-- `θ u ≤ |u| + 3 / 8`. -/
 theorem profile_le (u : ℝ) : profile u ≤ |u| + 3 / 8 := by
   unfold profile
   split_ifs with h
@@ -320,6 +298,7 @@ theorem profile_le (u : ℝ) : profile u ≤ |u| + 3 / 8 := by
     nlinarith [mul_le_mul_of_nonneg_left h1 h0]
   · linarith
 
+/-- `3 / 8` is a lower bound of `θ`, attained at `0`. -/
 theorem three_eighths_le_profile (u : ℝ) : 3 / 8 ≤ profile u := by
   unfold profile
   split_ifs with h
@@ -328,7 +307,7 @@ theorem three_eighths_le_profile (u : ℝ) : 3 / 8 ≤ profile u := by
   · linarith [not_le.1 h]
 
 /-- The first derivative of `profile`. -/
-private noncomputable def profileDeriv (u : ℝ) : ℝ :=
+private def profileDeriv (u : ℝ) : ℝ :=
   if u ≤ -1 then -1 else if u ≤ 1 then (3 * u - u ^ 3) / 2 else 1
 
 private theorem profile_eq :
@@ -381,15 +360,10 @@ private theorem hasDerivAt_profileDeriv (u : ℝ) :
     ring
   · rw [max_eq_right (by nlinarith [not_le.1 h2]), mul_zero]
 
-theorem contDiff_profile : ContDiff ℝ 2 profile := by
-  have h1 : deriv profile = profileDeriv := funext fun u ↦ (hasDerivAt_profile u).deriv
-  have h2 : deriv profileDeriv = fun u ↦ 3 / 2 * max (1 - u ^ 2) 0 :=
-    funext fun u ↦ (hasDerivAt_profileDeriv u).deriv
-  rw [show (2 : WithTop ℕ∞) = 1 + 1 from rfl, contDiff_succ_iff_deriv, h1]
-  refine ⟨fun u ↦ (hasDerivAt_profile u).differentiableAt, by simp, ?_⟩
-  rw [contDiff_one_iff_deriv, h2]
-  exact ⟨fun u ↦ (hasDerivAt_profileDeriv u).differentiableAt,
-    continuous_const.mul ((continuous_const.sub (continuous_pow 2)).max continuous_const)⟩
+/-- The profile `θ` is of class `C²`. -/
+theorem contDiff_profile : ContDiff ℝ 2 profile :=
+  contDiffOn_univ.1 <| contDiffOn_two_of_hasDerivAt isOpen_univ (fun u _ ↦ hasDerivAt_profile u)
+    (fun u _ ↦ hasDerivAt_profileDeriv u) (by fun_prop)
 
 /-- `θ u - u θ' u = (3 / 8) (1 - u²)₊²`. -/
 private theorem profile_sub_mul_deriv (u : ℝ) :
@@ -403,15 +377,40 @@ private theorem profile_sub_mul_deriv (u : ℝ) :
   · rw [max_eq_right (by nlinarith [not_le.1 h2])]
     ring
 
+/-- The function `R x θ (y / R x)` is of class `C²` if `R` is so. -/
+private theorem contDiff_mul_profile {R : ℝ → ℝ} (hR : ContDiff ℝ 2 R) (hpos : ∀ x, 0 < R x) :
+    ContDiff ℝ 2 fun w : ℂ ↦ R w.re * profile (w.im / R w.re) := by
+  have h1 : ContDiff ℝ 2 fun w : ℂ ↦ R w.re := hR.comp reCLM.contDiff
+  exact h1.mul (contDiff_profile.comp (imCLM.contDiff.div h1 fun w ↦ (hpos _).ne'))
+
+/-- `r θ (y / r)` is at least `|y|`. -/
+private theorem abs_le_mul_profile {r : ℝ} (hr : 0 < r) (y : ℝ) : |y| ≤ r * profile (y / r) := by
+  refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left (abs_le_profile _) hr.le)
+  rw [abs_div, abs_of_pos hr, mul_div_cancel₀ _ hr.ne']
+
+/-- `r θ (y / r)` is at most `|y| + 3 r / 8`. -/
+private theorem mul_profile_le {r : ℝ} (hr : 0 < r) (y : ℝ) :
+    r * profile (y / r) ≤ |y| + 3 / 8 * r := by
+  refine (mul_le_mul_of_nonneg_left (profile_le _) hr.le).trans_eq ?_
+  rw [mul_add, abs_div, abs_of_pos hr, mul_div_cancel₀ _ hr.ne', mul_comm r]
+
+/-- In the region `|y| ≤ r / 2` the lower bound of `le_laplacian_mul_profile` is at least a constant
+over `r`. -/
+private theorem div_le_mul_max {r y : ℝ} (hr : 0 < r) (hy : |y| ≤ r / 2) :
+    9 / (16 * r) ≤ 3 / (4 * r) * max (1 - (y / r) ^ 2) 0 := by
+  have h1 : (y / r) ^ 2 ≤ (1 / 2) ^ 2 := by
+    rw [sq_le_sq, abs_div, abs_of_pos hr, div_le_iff₀ hr, abs_of_pos (one_half_pos (α := ℝ))]
+    linarith
+  rw [show 9 / (16 * r) = 3 / (4 * r) * (3 / 4) by field_simp; ring]
+  exact mul_le_mul_of_nonneg_left (le_max_of_le_left (by linarith)) (by positivity)
+
 /-- For a positive `C²` function `R` with `R R'' ≥ -2`, the function `R x θ (y / R x)` is
 subharmonic, and its Laplacian is at least `(3 / (4 R)) (1 - y² / R²)₊`. -/
 theorem le_laplacian_mul_profile {R : ℝ → ℝ} (hR : ContDiff ℝ 2 R) (hpos : ∀ x, 0 < R x)
     (h : ∀ x, -2 ≤ R x * deriv (deriv R) x) (z : ℂ) :
     3 / (4 * R z.re) * max (1 - (z.im / R z.re) ^ 2) 0 ≤
       Δ (fun w : ℂ ↦ R w.re * profile (w.im / R w.re)) z := by
-  have hf : ContDiffAt ℝ 2 (fun w : ℂ ↦ R w.re * profile (w.im / R w.re)) z := by
-    have h1 : ContDiff ℝ 2 fun w : ℂ ↦ R w.re := hR.comp reCLM.contDiff
-    exact (h1.mul (contDiff_profile.comp (imCLM.contDiff.div h1 fun w ↦ (hpos _).ne'))).contDiffAt
+  have hf := (contDiff_mul_profile hR hpos).contDiffAt (x := z)
   set R' := deriv R with hR'
   set R'' := deriv R' with hR''
   have hRd : ∀ x, HasDerivAt R (R' x) x := fun x ↦
@@ -487,42 +486,26 @@ theorem IsBeurlingWeight.exists_regularization (hω : IsBeurlingWeight ω) (A : 
       ∀ z, |z.im| ≤ A * (1 + ω |z.re|) → c / bigWeight ω z ≤ Δ Q z := by
   obtain ⟨R, hR, hRlow, ⟨C, hC, hRup⟩, hR2⟩ :=
     hω.exists_radius (le_max_right (2 * A) 1)
-  obtain ⟨D, hD⟩ := hω.exists_subadditive
+  obtain ⟨D, hD0, hD⟩ := hω.exists_le_add_add
   obtain ⟨C₁, hC₁, hsmall⟩ := hω.exists_le_mul_add (η := 1) one_pos
-  have hD0 : 0 ≤ D := by
-    have := hD 0 0 le_rfl le_rfl
-    simp only [add_zero, hω.map_zero] at this
-    linarith
   have hω1 : ∀ x : ℝ, 1 ≤ 1 + ω |x| := fun x ↦
     le_add_of_nonneg_right (hω.nonneg (abs_nonneg x))
   have hR1 : ∀ x, 1 + ω |x| ≤ R x := fun x ↦
     (le_mul_of_one_le_left (zero_le_one.trans (hω1 x)) (le_max_right _ _)).trans (hRlow x)
   have hpos : ∀ x, 0 < R x := fun x ↦ one_pos.trans_le ((hω1 x).trans (hR1 x))
   set Q : ℂ → ℝ := fun w ↦ R w.re * profile (w.im / R w.re)
-  have hQc : ContDiff ℝ 2 Q := by
-    have h1 : ContDiff ℝ 2 fun w : ℂ ↦ R w.re := hR.comp reCLM.contDiff
-    exact h1.mul (contDiff_profile.comp (imCLM.contDiff.div h1 fun w ↦ (hpos _).ne'))
-  have habs : ∀ z : ℂ, R z.re * |z.im / R z.re| = |z.im| := fun z ↦ by
-    rw [abs_div, abs_of_pos (hpos _), mul_div_cancel₀ _ (hpos z.re).ne']
-  have hQim : ∀ z, |z.im| ≤ Q z := fun z ↦
-    (habs z).symm.trans_le (mul_le_mul_of_nonneg_left (abs_le_profile _) (hpos _).le)
   have hQR : ∀ z, 3 / 8 * R z.re ≤ Q z := fun z ↦ by
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_left (three_eighths_le_profile _) (hpos _).le
-  have hQup : ∀ z, Q z ≤ |z.im| + 3 / 8 * R z.re := fun z ↦ by
-    refine (mul_le_mul_of_nonneg_left (profile_le _) (hpos _).le).trans_eq ?_
-    rw [mul_add, habs, mul_comm (R z.re)]
   set K := 8 / 3 + 2 + 8 / 3 * (C₁ + D) with hK
   have hK0 : 0 < K := by positivity
   have hlow : ∀ z, K⁻¹ * bigWeight ω z ≤ Q z := fun z ↦ by
     rw [inv_mul_le_iff₀ hK0]
-    have h1 : ω ‖z‖ ≤ ω |z.re| + ω |z.im| + D :=
-      (hω.monotoneOn (norm_nonneg z) (mem_Ici.2 (add_nonneg (abs_nonneg _) (abs_nonneg _)))
-        (norm_le_abs_re_add_abs_im z)).trans (hD _ _ (abs_nonneg _) (abs_nonneg _))
+    have h1 := hD _ _ _ (norm_nonneg z) (abs_nonneg _) (abs_nonneg _) (norm_le_abs_re_add_abs_im z)
     have h2 := hsmall _ (abs_nonneg z.im)
     have h3 := hω.bigWeight_le_one_add z
     rw [weight] at h3
-    have h4 := hQim z
+    have h4 : |z.im| ≤ Q z := abs_le_mul_profile (hpos _) _
     have h5 : 1 + ω |z.re| ≤ 8 / 3 * Q z := by linarith [hQR z, hR1 z.re]
     have h6 : 1 ≤ 8 / 3 * Q z := (hω1 _).trans h5
     have h7 := mul_le_mul_of_nonneg_left h6 (add_nonneg hC₁ hD0)
@@ -531,8 +514,7 @@ theorem IsBeurlingWeight.exists_regularization (hω : IsBeurlingWeight ω) (A : 
   have hRq : ∀ z, R z.re ≤ 2 * C * bigWeight ω z := fun z ↦ by
     have h1 : ω |z.re| ≤ ω ‖z‖ :=
       hω.monotoneOn (mem_Ici.2 (abs_nonneg _)) (mem_Ici.2 (norm_nonneg z)) (abs_re_le_norm z)
-    have h2 : ω ‖z‖ ≤ bigWeight ω z :=
-      (le_add_of_nonneg_left (abs_nonneg _)).trans (weight_le_bigWeight ω z)
+    have h2 := apply_norm_le_bigWeight ω z
     have h3 := one_le_bigWeight ω z
     refine (hRup _).trans ?_
     rw [mul_comm 2 C, mul_assoc]
@@ -542,14 +524,15 @@ theorem IsBeurlingWeight.exists_regularization (hω : IsBeurlingWeight ω) (A : 
     have h1 := hω.abs_im_le_bigWeight z
     have h2 := hRq z
     have h3 := mul_nonneg hC.le (zero_le_one.trans (one_le_bigWeight ω z))
-    have := hQup z
+    have : Q z ≤ |z.im| + 3 / 8 * R z.re := mul_profile_le (hpos _) _
     rw [hC₂]
     linarith
   have hlap : ∀ z : ℂ, 3 / (4 * R z.re) * max (1 - (z.im / R z.re) ^ 2) 0 ≤ Δ Q z :=
     le_laplacian_mul_profile hR hpos hR2
   set c := min K⁻¹ (9 / (32 * C))
   have hc0 : 0 < c := lt_min (inv_pos.2 hK0) (by positivity)
-  refine ⟨Q, c, C₂, hc0, by positivity, hQc, fun z ↦ ?_, fun z ↦ ?_, hup, fun z hz ↦ ?_⟩
+  refine ⟨Q, c, C₂, hc0, by positivity, contDiff_mul_profile hR hpos, fun z ↦ ?_,
+    fun z ↦ ?_, hup, fun z hz ↦ ?_⟩
   · refine le_trans (mul_nonneg ?_ (le_max_right _ _)) (hlap z)
     have := hpos z.re
     positivity
@@ -561,18 +544,9 @@ theorem IsBeurlingWeight.exists_regularization (hω : IsBeurlingWeight ω) (A : 
       have h2 := mul_le_mul_of_nonneg_right (le_max_left (2 * A) 1)
         (zero_le_one.trans (hω1 z.re))
       linarith [hRlow z.re]
-    have h2 : (z.im / R z.re) ^ 2 ≤ 1 / 4 := by
-      have h3 : |z.im / R z.re| ≤ 1 / 2 := by
-        rw [abs_div, abs_of_pos hr, div_le_iff₀ hr]
-        linarith
-      have h4 := pow_le_pow_left₀ (abs_nonneg _) h3 2
-      rw [sq_abs] at h4
-      exact h4.trans_eq (by norm_num)
-    have h5 : 3 / 4 ≤ max (1 - (z.im / R z.re) ^ 2) 0 := le_max_of_le_left (by linarith)
-    refine le_trans ?_ (hlap z)
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left h5 (by positivity))
+    refine le_trans ?_ ((div_le_mul_max hr h1).trans (hlap z))
     refine (div_le_div_of_nonneg_right (min_le_right _ _) hq.le).trans ?_
-    rw [show 3 / (4 * R z.re) * (3 / 4) = 9 / (16 * R z.re) by field_simp; ring, div_div]
+    rw [div_div]
     refine div_le_div_of_nonneg_left (by norm_num) (by positivity) ?_
     nlinarith [hRq z]
 
@@ -584,11 +558,7 @@ theorem lemma8 (hω : IsBeurlingWeight ω) (c : ℝ) :
     ∃ (P : ℂ → ℝ) (C κ : ℝ), 0 < C ∧ 0 < κ ∧ ContDiff ℝ 2 P ∧ (∀ z, 0 ≤ Δ P z) ∧
       (∀ z, C⁻¹ * (1 + weight ω z) ≤ P z ∧ P z ≤ C * (1 + weight ω z)) ∧
       ∀ z, |z.im| ≤ c * ω ‖z‖ → κ / P z ≤ Δ P z := by
-  obtain ⟨D, hD⟩ := hω.exists_subadditive
-  have hD0 : 0 ≤ D := by
-    have := hD 0 0 le_rfl le_rfl
-    simp only [add_zero, hω.map_zero] at this
-    linarith
+  obtain ⟨D, hD0, hD⟩ := hω.exists_le_add_add
   set η := 1 / (2 * (|c| + 1)) with hη
   have hη0 : 0 < η := by positivity
   obtain ⟨C₁, hC₁, hsmall⟩ := hω.exists_le_mul_add hη0
@@ -606,9 +576,8 @@ theorem lemma8 (hω : IsBeurlingWeight ω) (c : ℝ) :
   · exact (hup z).trans (mul_le_mul (le_max_right _ _) (hω.bigWeight_le_one_add z)
       (zero_le_one.trans (one_le_bigWeight ω z)) hC.le)
   · have hA : |z.im| ≤ 2 * |c| * (1 + C₁ + D) * (1 + ω |z.re|) := by
-      have h1 : ω ‖z‖ ≤ ω |z.re| + ω |z.im| + D :=
-        (hω.monotoneOn (norm_nonneg z) (mem_Ici.2 (add_nonneg (abs_nonneg _) (abs_nonneg _)))
-          (norm_le_abs_re_add_abs_im z)).trans (hD _ _ (abs_nonneg _) (abs_nonneg _))
+      have h1 :=
+        hD _ _ _ (norm_nonneg z) (abs_nonneg _) (abs_nonneg _) (norm_le_abs_re_add_abs_im z)
       have h2 := hsmall _ (abs_nonneg z.im)
       have h3 : |z.im| ≤ |c| * (ω |z.re| + (η * |z.im| + C₁) + D) :=
         hz.trans <| (mul_le_mul_of_nonneg_right (le_abs_self c)

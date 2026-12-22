@@ -5,365 +5,160 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import BeurlingInterpolation.Dbar.Wirtinger
+public import Mathlib
+public import TauCeti.Analysis.Complex.Wirtinger.Weak
+import BeurlingInterpolation.Dbar.Wirtinger
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
+import TauCeti.Analysis.Normed.Operator.Extend
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # M13 — The `∂̄`-operator: from an a-priori inequality to a weak solution
 
-**Provenance.** Copied, with the unused lemmas removed, from the companion project MR1655834
-(`BerndtssonOrtegaCerda/Dbar/Duality.lean`, same author, Apache-2.0).
+If `‖b γ‖ ≤ ‖a ∂̄γ‖` in `L²(Ω)` for all test functions `γ`, then for `f ∈ L²(Ω)` the equation
+`∂̄(a u) = b f` has a weak solution with `‖u‖ ≤ ‖f‖`
+(`exists_hasWeakConjWirtingerDerivOn_of_eLpNorm_le`). Test functions are Mathlib's `𝓓(Ω, ℂ)`, and
+weak solutions are Tau Ceti's `HasWeakConjWirtingerDerivOn`.
+
+**Provenance.** Adapted from the companion project MR1655834
+(`BerndtssonOrtegaCerda/Dbar/Duality.lean`, same author, Apache-2.0); rewritten with the test
+functions of Mathlib and the weak derivatives of Tau Ceti.
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
-open MeasureTheory Metric Set Complex
-open scoped ENNReal NNReal ComplexConjugate Topology
+open MeasureTheory Complex TauCeti TopologicalSpace
+open scoped ComplexConjugate Distributions InnerProductSpace
 
 namespace MOO
 
-theorem exists_inner_eq_of_bound {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] {D : Type*} [AddCommGroup D] [Module ℂ D] (A : D →ₗ[ℂ] H) (ℓ : D →ₗ[ℂ] ℂ)
-    {C : ℝ} (hC : 0 ≤ C) (h : ∀ d, ‖ℓ d‖ ≤ C * ‖A d‖) :
-    ∃ u : H, ‖u‖ ≤ C ∧ ∀ d, ℓ d = inner ℂ u (A d) := by
-  have hker : LinearMap.ker A ≤ LinearMap.ker ℓ := by
-    intro d hd
-    rw [LinearMap.mem_ker] at hd ⊢
-    have := h d
-    rw [hd, norm_zero, mul_zero] at this
-    exact norm_le_zero_iff.mp this
-  let f₀ : LinearMap.range A →ₗ[ℂ] ℂ :=
-    (LinearMap.ker A).liftQ ℓ hker ∘ₗ A.quotKerEquivRange.symm.toLinearMap
-  have hf₀ : ∀ d, f₀ ⟨A d, LinearMap.mem_range_self A d⟩ = ℓ d := by
-    intro d
-    simp only [f₀, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-      LinearMap.quotKerEquivRange_symm_apply_image, Submodule.mkQ_apply, Submodule.liftQ_apply]
-  have hbound : ∀ v : LinearMap.range A, ‖f₀ v‖ ≤ C * ‖v‖ := by
-    rintro ⟨_, d, rfl⟩
-    rw [hf₀]
-    exact h d
-  let F : StrongDual ℂ (LinearMap.range A) := f₀.mkContinuous C hbound
-  obtain ⟨g, hg, hgn⟩ := exists_extension_norm_eq (LinearMap.range A) F
-  refine ⟨(InnerProductSpace.toDual ℂ H).symm g, ?_, ?_⟩
-  · rw [LinearIsometryEquiv.norm_map, hgn]
-    exact LinearMap.mkContinuous_norm_le _ hC _
-  · intro d
-    rw [InnerProductSpace.toDual_symm_apply]
-    have := hg ⟨A d, LinearMap.mem_range_self A d⟩
-    rw [this]
-    simp only [F, LinearMap.mkContinuous_apply, hf₀]
+/-- Let `S`, `T` be linear maps from `D` to Hilbert spaces with `‖T η‖ ≤ ‖S η‖`. For each `f` there
+is `u` with `‖u‖ ≤ ‖f‖` and `⟪u, S η⟫ = ⟪f, T η⟫` for all `η`. (`S` is the formal adjoint of an
+operator `L` and `T` the inclusion of the test functions: `u` is a weak solution of `L u = f`.) -/
+theorem exists_norm_le_forall_inner_eq {D H G : Type*} [AddCommGroup D] [Module ℂ D]
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [NormedAddCommGroup G]
+    [InnerProductSpace ℂ G] (S : D →ₗ[ℂ] H) (T : D →ₗ[ℂ] G) (h : ∀ η, ‖T η‖ ≤ ‖S η‖) (f : G) :
+    ∃ u : H, ‖u‖ ≤ ‖f‖ ∧ ∀ η, ⟪u, S η⟫_ℂ = ⟪f, T η⟫_ℂ := by
+  obtain ⟨g, hgS, hg⟩ := ((innerSL ℂ f).toLinearMap ∘ₗ T).exists_comp_eq_of_norm_le S
+    (norm_nonneg f) fun η ↦ (norm_inner_le_norm f (T η)).trans (by gcongr; exact h η)
+  refine ⟨(InnerProductSpace.toDual ℂ H).symm g, by simpa using hg, fun η ↦ ?_⟩
+  rw [InnerProductSpace.toDual_symm_apply]
+  exact congr($hgS η)
 
-/-- Test functions on `Ω` as a `ℂ`-submodule of `ℂ → ℂ`. -/
-def testFunctions (Ω : Set ℂ) : Submodule ℂ (ℂ → ℂ) where
-  carrier := {α | ContDiff ℝ (⊤ : ℕ∞) α ∧ HasCompactSupport α ∧ tsupport α ⊆ Ω}
-  add_mem' := by
-    rintro f g ⟨hf, hfc, hfs⟩ ⟨hg, hgc, hgs⟩
-    refine ⟨hf.add hg, hfc.add hgc, ?_⟩
-    exact (closure_mono (Function.support_add f g)).trans
-      (by rw [closure_union]; exact Set.union_subset hfs hgs)
-  zero_mem' := by
-    refine ⟨contDiff_const, HasCompactSupport.zero, ?_⟩
-    simp [tsupport]
-  smul_mem' := by
-    rintro c f ⟨hf, hfc, hfs⟩
-    exact ⟨hf.const_smul c, hfc.mono (Function.support_const_smul_subset c f),
-      (closure_mono (Function.support_const_smul_subset c f)).trans hfs⟩
+variable {Ω : Opens ℂ} {a b : ℂ → ℂ}
 
-/-! ### General support/regularity helpers (also used in M09) -/
+/-- `∂̄` as an operator on the test functions on `Ω`. -/
+private def conjWirtingerTest : 𝓓(Ω, ℂ) →ₗ[ℂ] 𝓓(Ω, ℂ) where
+  toFun γ :=
+    { toFun := fun z ↦ conjWirtingerDeriv γ z 1
+      contDiff' := contDiff_iff_contDiffAt.2 fun _ ↦
+        γ.contDiff.contDiffAt.conjWirtingerDeriv_apply (by simp) 1
+      hasCompactSupport' := γ.hasCompactSupport.mono' (support_conjWirtingerDeriv_subset γ)
+      tsupport_subset' := (closure_minimal (support_conjWirtingerDeriv_subset γ)
+        (isClosed_tsupport γ)).trans γ.tsupport_subset }
+  map_add' γ₁ γ₂ := by
+    ext z
+    exact congr($(conjWirtingerDeriv_add (γ₁.contDiff.differentiable (by simp) z)
+      (γ₂.contDiff.differentiable (by simp) z)) 1)
+  map_smul' c γ := by
+    ext z
+    exact congr($(conjWirtingerDeriv_const_smul (g := γ) (x := z) c) 1)
 
-/-- A function continuous on an open set `Ω` whose topological support lies in `Ω` is continuous. -/
-theorem continuous_of_continuousOn_of_tsupport_subset {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [Zero Y] {Ω : Set X} (hΩ : IsOpen Ω) {f : X → Y}
-    (hf : ContinuousOn f Ω) (hs : tsupport f ⊆ Ω) : Continuous f := by
-  rw [continuous_iff_continuousAt]
-  intro x
-  by_cases hx : x ∈ Ω
-  · exact hf.continuousAt (hΩ.mem_nhds hx)
-  · have hx' : f =ᶠ[𝓝 x] 0 := notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hx (hs h)
-    exact continuousAt_const.congr hx'.symm
+/-- The product of a test function on `Ω` and a function continuous on `Ω` is in `L²(Ω)`. -/
+theorem memLp_two_mul_testFunction (ha : ContinuousOn a Ω) (γ : 𝓓(Ω, ℂ)) :
+    MemLp (fun z ↦ a z * γ z) 2 (volume.restrict Ω) := by
+  have hs : tsupport (fun z ↦ a z * γ z) ⊆ Ω := tsupport_mul_subset_right.trans γ.tsupport_subset
+  refine Continuous.memLp_of_hasCompactSupport ?_ γ.hasCompactSupport.mul_left
+  rw [← contDiff_zero (𝕜 := ℝ)]
+  exact (contDiffOn_zero.2 (ha.mul γ.continuous.continuousOn)).contDiff_of_tsupport_subset
+    Ω.isOpen hs
 
-/-- A function `C^n` on an open set `Ω` whose topological support lies in `Ω` is `C^n`. -/
-theorem contDiff_of_contDiffOn_of_tsupport_subset {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {n : WithTop ℕ∞} {Ω : Set E}
-    (hΩ : IsOpen Ω) {f : E → F} (hf : ContDiffOn ℝ n f Ω) (hs : tsupport f ⊆ Ω) :
-    ContDiff ℝ n f := by
-  rw [contDiff_iff_contDiffAt]
-  intro x
-  by_cases hx : x ∈ Ω
-  · exact hf.contDiffAt (hΩ.mem_nhds hx)
-  · have hx' : f =ᶠ[𝓝 x] 0 := notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hx (hs h)
-    exact contDiffAt_const.congr_of_eventuallyEq hx'
+/-- The product of `∂̄γ`, for a test function `γ` on `Ω`, and a function continuous on `Ω` is in
+`L²(Ω)`. -/
+theorem memLp_two_mul_conjWirtingerDeriv (ha : ContinuousOn a Ω) (γ : 𝓓(Ω, ℂ)) :
+    MemLp (fun z ↦ a z * conjWirtingerDeriv γ z 1) 2 (volume.restrict Ω) :=
+  memLp_two_mul_testFunction ha (conjWirtingerTest γ)
 
-theorem dbar_eq_zero_of_notMem_tsupport {f : ℂ → ℂ} {z : ℂ} (hz : z ∉ tsupport f) :
-    dbar f z = 0 := by
-  rw [dbar_congr (notMem_tsupport_iff_eventuallyEq.1 hz)]
-  simp [dbar]
-
-theorem dz_eq_zero_of_notMem_tsupport {f : ℂ → ℂ} {z : ℂ} (hz : z ∉ tsupport f) :
-    dz f z = 0 := by
-  rw [dz_congr (notMem_tsupport_iff_eventuallyEq.1 hz)]
-  simp [dz]
-
-theorem tsupport_dbar_subset_tsupport (f : ℂ → ℂ) : tsupport (dbar f) ⊆ tsupport f :=
-  closure_minimal (fun _ hz ↦ by_contra fun h ↦ hz (dbar_eq_zero_of_notMem_tsupport h))
-    (isClosed_tsupport f)
-
-theorem contDiff_two_of_contDiff_top {f : ℂ → ℂ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) :
-    ContDiff ℝ 2 f :=
-  hf.of_le (WithTop.coe_le_coe.2 le_top)
-
-/-- Local integrability from a weighted `L²` bound with a weight that is continuous and positive
-on the open set `Ω`. -/
-theorem locallyIntegrableOn_of_lintegral_lt_top {Ω : Set ℂ} (hΩ : IsOpen Ω) {v : ℂ → ℝ}
-    (hv : ContinuousOn v Ω) (hv0 : ∀ z ∈ Ω, 0 < v z) {f : ℂ → ℂ}
-    (hf : AEStronglyMeasurable f (volume.restrict Ω))
-    (hfin : ∫⁻ z in Ω, ENNReal.ofReal (‖f z‖ ^ 2 * v z) < ∞) : LocallyIntegrableOn f Ω := by
-  rw [locallyIntegrableOn_iff hΩ.isLocallyClosed]
-  intro k hkΩ hk
-  rcases k.eq_empty_or_nonempty with rfl | hne
-  · exact integrableOn_empty
-  obtain ⟨z₀, hz₀, hmin⟩ := hk.exists_isMinOn hne (hv.mono hkΩ)
-  have hm : 0 < v z₀ := hv0 z₀ (hkΩ hz₀)
-  have : IsFiniteMeasure (volume.restrict k) := isFiniteMeasure_restrict.2 hk.measure_lt_top.ne
-  have hfk : AEStronglyMeasurable f (volume.restrict k) := hf.mono_set hkΩ
-  have h2 : MemLp f 2 (volume.restrict k) := by
-    rw [memLp_iff, inhmgELpNorm_eq_eLpNorm (by norm_num),
-      eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hfk]
-    calc ∫⁻ z in k, ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal
-        ≤ ∫⁻ z in k, ENNReal.ofReal (v z₀)⁻¹ * ENNReal.ofReal (‖f z‖ ^ 2 * v z) := by
-          refine setLIntegral_mono' hk.measurableSet fun z hz ↦ ?_
-          have hvz : v z₀ ≤ v z := hmin hz
-          rw [← ENNReal.ofReal_mul (inv_nonneg.2 hm.le), ← ofReal_norm,
-            ENNReal.toReal_ofNat, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by norm_num)]
-          refine ENNReal.ofReal_le_ofReal ?_
-          rw [Real.rpow_two, ← mul_assoc, mul_comm _ (‖f z‖ ^ 2), mul_assoc]
-          calc ‖f z‖ ^ 2 = ‖f z‖ ^ 2 * ((v z₀)⁻¹ * v z₀) := by field_simp
-            _ ≤ ‖f z‖ ^ 2 * ((v z₀)⁻¹ * v z) := by gcongr
-      _ = ENNReal.ofReal (v z₀)⁻¹ * ∫⁻ z in k, ENNReal.ofReal (‖f z‖ ^ 2 * v z) :=
-          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-      _ ≤ ENNReal.ofReal (v z₀)⁻¹ * ∫⁻ z in Ω, ENNReal.ofReal (‖f z‖ ^ 2 * v z) := by
-          gcongr
-      _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfin
-  exact memLp_one_iff_integrable.1 (h2.mono_exponent (by norm_num))
-
-/-! ### The operator `γ ↦ w^{-1/2} ∂̄γ` and the functional `γ ↦ -∫ g γ` -/
-
-/-- The factor `w^{-1/2}`, as a complex number. -/
-def wfac (w : ℂ → ℝ) (z : ℂ) : ℂ := ((Real.sqrt (w z))⁻¹ : ℝ)
-
-theorem continuousOn_wfac {Ω : Set ℂ} {w : ℂ → ℝ} (hw : ContinuousOn w Ω)
-    (hw0 : ∀ z ∈ Ω, 0 < w z) : ContinuousOn (wfac w) Ω :=
-  Complex.continuous_ofReal.comp_continuousOn
-    (hw.sqrt.inv₀ fun z hz ↦ (Real.sqrt_pos.2 (hw0 z hz)).ne')
-
-theorem norm_wfac_mul_sq {w : ℂ → ℝ} {z : ℂ} (hz : 0 < w z) (v : ℂ) :
-    ‖wfac w z * v‖ ^ 2 = ‖v‖ ^ 2 / w z := by
-  rw [norm_mul, mul_pow, wfac, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _)), inv_pow, Real.sq_sqrt hz.le]
-  field_simp
-
-theorem memLp_wfac_dbar {Ω : Set ℂ} (hΩ : IsOpen Ω) {w : ℂ → ℝ} (hw : ContinuousOn w Ω)
-    (hw0 : ∀ z ∈ Ω, 0 < w z) {γ : ℂ → ℂ} (hγ : γ ∈ testFunctions Ω) :
-    MemLp (fun z ↦ wfac w z * dbar γ z) 2 (volume.restrict Ω) := by
-  obtain ⟨hγd, hc, hs⟩ := hγ
-  have hd : Continuous (dbar γ) := (contDiff_dbar (contDiff_two_of_contDiff_top hγd)).continuous
-  exact (continuous_mul_of_tsupport_subset hΩ (continuousOn_wfac hw hw0) hd
-    ((tsupport_dbar_subset_tsupport γ).trans hs)).memLp_of_hasCompactSupport
-    ((hasCompactSupport_dbar hc).mul_left)
-
-/-- The operator `A γ = w^{-1/2} ∂̄γ` from test functions on `Ω` to `L²(Ω)`. -/
-def dbarOp {Ω : Set ℂ} (hΩ : IsOpen Ω) {w : ℂ → ℝ} (hw : ContinuousOn w Ω)
-    (hw0 : ∀ z ∈ Ω, 0 < w z) : testFunctions Ω →ₗ[ℂ] Lp ℂ 2 (volume.restrict Ω) where
-  toFun γ := (memLp_wfac_dbar hΩ hw hw0 γ.property).toLp _
+/-- The operator `γ ↦ a γ` from the test functions on `Ω` to `L²(Ω)`. -/
+private def mulTest (ha : ContinuousOn a Ω) :
+    𝓓(Ω, ℂ) →ₗ[ℂ] Lp ℂ 2 (volume.restrict (Ω : Set ℂ)) where
+  toFun γ := (memLp_two_mul_testFunction ha γ).toLp
   map_add' γ₁ γ₂ := by
     rw [← MemLp.toLp_add]
-    refine MemLp.toLp_congr _ _ (Filter.Eventually.of_forall fun z ↦ ?_)
-    have h₁ : DifferentiableAt ℝ (γ₁ : ℂ → ℂ) z :=
-      (contDiff_two_of_contDiff_top γ₁.property.1).differentiable two_ne_zero z
-    have h₂ : DifferentiableAt ℝ (γ₂ : ℂ → ℂ) z :=
-      (contDiff_two_of_contDiff_top γ₂.property.1).differentiable two_ne_zero z
-    change wfac w z * dbar (fun x ↦ (γ₁ : ℂ → ℂ) x + (γ₂ : ℂ → ℂ) x) z = _
-    rw [dbar_add h₁ h₂]
-    simp only [Pi.add_apply]
-    ring
+    exact MemLp.toLp_congr _ _ (.of_forall fun z ↦ mul_add _ _ _)
   map_smul' c γ := by
-    rw [← MemLp.toLp_const_smul]
-    refine MemLp.toLp_congr _ _ (Filter.Eventually.of_forall fun z ↦ ?_)
-    have h₁ : DifferentiableAt ℝ (γ : ℂ → ℂ) z :=
-      (contDiff_two_of_contDiff_top γ.property.1).differentiable two_ne_zero z
-    change wfac w z * dbar (fun x ↦ c * (γ : ℂ → ℂ) x) z = _
-    rw [dbar_const_mul c h₁]
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-    ring
+    rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+    exact MemLp.toLp_congr _ _ (.of_forall fun z ↦ mul_left_comm _ _ _)
 
-theorem dbarOp_apply {Ω : Set ℂ} (hΩ : IsOpen Ω) {w : ℂ → ℝ} (hw : ContinuousOn w Ω)
-    (hw0 : ∀ z ∈ Ω, 0 < w z) (γ : testFunctions Ω) :
-    dbarOp hΩ hw hw0 γ = (memLp_wfac_dbar hΩ hw hw0 γ.property).toLp _ :=
-  rfl
+private theorem coeFn_mulTest (ha : ContinuousOn a Ω) (γ : 𝓓(Ω, ℂ)) :
+    mulTest ha γ =ᵐ[volume.restrict Ω] fun z ↦ a z * γ z :=
+  (memLp_two_mul_testFunction ha γ).coeFn_toLp
 
-theorem enorm_dbarOp {Ω : Set ℂ} (hΩ : IsOpen Ω) {w : ℂ → ℝ} (hw : ContinuousOn w Ω)
-    (hw0 : ∀ z ∈ Ω, 0 < w z) (γ : testFunctions Ω) :
-    ‖dbarOp hΩ hw hw0 γ‖ₑ =
-      (∫⁻ z in Ω, ENNReal.ofReal (‖dbar γ z‖ ^ 2 / w z)) ^ (1 / 2 : ℝ) := by
-  have hm := memLp_wfac_dbar hΩ hw hw0 γ.property
-  rw [Lp.eNorm_def, dbarOp_apply, eLpNorm_congr_ae (MemLp.coeFn_toLp hm),
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hm.aestronglyMeasurable,
-    ENNReal.toReal_ofNat]
-  congr 1
-  refine setLIntegral_congr_fun hΩ.measurableSet fun z hz ↦ ?_
-  rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by norm_num), Real.rpow_two,
-    norm_wfac_mul_sq (hw0 z hz)]
-
-/-- The functional `γ ↦ -∫ g γ`. -/
-def ellOp {Ω : Set ℂ} (g : ℂ → ℂ)
-    (hint : ∀ γ : testFunctions Ω, Integrable fun z ↦ g z * (γ : ℂ → ℂ) z) :
-    testFunctions Ω →ₗ[ℂ] ℂ where
-  toFun γ := -∫ z, g z * (γ : ℂ → ℂ) z
-  map_add' γ₁ γ₂ := by
-    simp only [Submodule.coe_add, Pi.add_apply, mul_add]
-    rw [integral_add (hint γ₁) (hint γ₂)]
-    ring
-  map_smul' c γ := by
-    simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-    rw [show (fun z ↦ g z * (c * (γ : ℂ → ℂ) z)) = fun z ↦ c * (g z * (γ : ℂ → ℂ) z) by
-      ext; ring,
+/-- **Duality.** Let `a`, `b` be continuous on `Ω`, with `‖b γ‖ ≤ ‖a ∂̄γ‖` in `L²(Ω)` for all test
+functions `γ`. For each `f ∈ L²(Ω)` there is `u ∈ L²(Ω)` with `‖u‖ ≤ ‖f‖` such that `∂̄(a u) = b f`
+on `Ω` in the weak sense. -/
+theorem exists_hasWeakConjWirtingerDerivOn_of_eLpNorm_le (ha : ContinuousOn a Ω)
+    (hb : ContinuousOn b Ω)
+    (hab : ∀ γ : 𝓓(Ω, ℂ), eLpNorm (fun z ↦ b z * γ z) 2 (volume.restrict Ω) ≤
+      eLpNorm (fun z ↦ a z * conjWirtingerDeriv γ z 1) 2 (volume.restrict Ω))
+    {f : ℂ → ℂ} (hf : MemLp f 2 (volume.restrict Ω)) :
+    ∃ u : ℂ → ℂ, MemLp u 2 (volume.restrict Ω) ∧
+      eLpNorm u 2 (volume.restrict Ω) ≤ eLpNorm f 2 (volume.restrict Ω) ∧
+      HasWeakConjWirtingerDerivOn volume Ω (fun z ↦ a z * u z) (fun z ↦ b z * f z) := by
+  -- The solution is `u = -conj u₀`, where `⟪u₀, a ∂̄γ⟫ = ⟪conj f, b γ⟫` for all `γ`.
+  have hf' : MemLp (fun z ↦ conj (f z)) 2 (volume.restrict Ω) := hf.star
+  obtain ⟨u₀, hu₀, hu⟩ := exists_norm_le_forall_inner_eq (mulTest ha ∘ₗ conjWirtingerTest)
+    (mulTest hb) (fun γ ↦ by
+      rw [LinearMap.comp_apply]
+      simp only [mulTest, LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp]
+      exact ENNReal.toReal_mono (memLp_two_mul_testFunction ha _).eLpNorm_ne_top (hab γ))
+    hf'.toLp
+  -- the relation between `u₀` and `f`, as integrals
+  have hu' (γ : 𝓓(Ω, ℂ)) : ∫ z in Ω, a z * conjWirtingerDeriv γ z 1 * conj (u₀ z) =
+      ∫ z in Ω, b z * γ z * f z := by
+    have h := hu γ
+    rw [L2.inner_def, L2.inner_def] at h
+    convert h using 1
+    · refine integral_congr_ae ?_
+      filter_upwards [coeFn_mulTest ha (conjWirtingerTest γ)] with z hz
+      rw [LinearMap.comp_apply, hz, RCLike.inner_apply]
+      rfl
+    · refine integral_congr_ae ?_
+      filter_upwards [coeFn_mulTest hb γ, hf'.coeFn_toLp] with z hz hz'
+      rw [hz, hz', RCLike.inner_apply, conj_conj]
+  have hum : MemLp (fun z ↦ -conj (u₀ z)) 2 (volume.restrict Ω) := (Lp.memLp u₀).star.neg
+  have hloc {c v : ℂ → ℂ} (hc : ContinuousOn c Ω) (hv : MemLp v 2 (volume.restrict Ω)) :
+      LocallyIntegrableOn (fun z ↦ c z * v z) Ω :=
+    (hv.locallyIntegrableOn one_le_two).continuousOn_mul hc Ω.isOpen.isLocallyClosed
+  refine ⟨fun z ↦ -conj (u₀ z), hum, ?_, hasWeakConjWirtingerDerivOn_iff.2
+    ⟨inferInstance, hloc ha hum, hloc hb hf, fun φ ↦ ?_⟩⟩
+  · calc eLpNorm (fun z ↦ -conj (u₀ z)) 2 (volume.restrict Ω)
+        = eLpNorm (conj (u₀ : ℂ → ℂ)) 2 (volume.restrict Ω) := eLpNorm_neg _ _ _
+      _ = eLpNorm u₀ 2 (volume.restrict Ω) := eLpNorm_conj _ _ _
+      _ ≤ eLpNorm (conj f) 2 (volume.restrict Ω) := by
+        rw [Lp.norm_def, Lp.norm_toLp] at hu₀
+        exact (ENNReal.toReal_le_toReal (Lp.eLpNorm_ne_top _) hf'.eLpNorm_ne_top).1 hu₀
+      _ = eLpNorm f 2 (volume.restrict Ω) := eLpNorm_conj _ _ _
+  · let γ : 𝓓(Ω, ℂ) := TestFunction.postcompCLM ofRealCLM φ
+    have hd (z : ℂ) : lineDeriv ℝ φ z 1 • (a z * -conj (u₀ z)) +
+        I • (lineDeriv ℝ φ z I • (a z * -conj (u₀ z))) =
+          -2 * (a z * conjWirtingerDeriv γ z 1 * conj (u₀ z)) := by
+      have h : conjWirtingerDeriv γ z 1 = _ := conjWirtingerDeriv_ofReal_comp_apply_eq_lineDeriv
+        (φ.contDiff.differentiable (by simp) z) 1
+      rw [h]
+      simp only [real_smul, smul_eq_mul, mul_one]
+      ring
+    have h0 {z : ℂ} (hz : z ∉ (Ω : Set ℂ)) : z ∉ tsupport γ := fun h ↦ hz (γ.tsupport_subset h)
+    have i (v : ℂ) := integrable_lineDeriv_smul_of_locallyIntegrableOn (hloc ha hum) φ v
+    rw [← integral_smul, ← integral_add (i 1) ((i I).fun_smul I), integral_congr_ae (.of_forall hd),
       integral_const_mul]
+    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ω) fun z hz ↦ by
+      simp [conjWirtingerDeriv_of_notMem_tsupport (h0 hz)], hu' γ,
+      setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
+        simp [image_eq_zero_of_notMem_tsupport (h0 hz)], smul_eq_mul]
+    congr 2 with z
+    rw [real_smul, ← TestFunction.postcompCLM_ofRealCLM_apply]
     ring
-
-/-- Cauchy–Schwarz combined with the a-priori inequality. -/
-theorem lintegral_enorm_mul_le {Ω : Set ℂ} (hΩ : IsOpen Ω) {w K : ℂ → ℝ}
-    (hK : ContinuousOn K Ω) (hK0 : ∀ z ∈ Ω, 0 < K z)
-    (hAP : ∀ γ : ℂ → ℂ, ContDiff ℝ (⊤ : ℕ∞) γ → HasCompactSupport γ → tsupport γ ⊆ Ω →
-      ∫⁻ z in Ω, ENNReal.ofReal (‖γ z‖ ^ 2 / K z) ≤
-        ∫⁻ z in Ω, ENNReal.ofReal (‖dbar γ z‖ ^ 2 / w z))
-    {g : ℂ → ℂ} (hg : AEStronglyMeasurable g (volume.restrict Ω)) {γ : ℂ → ℂ}
-    (hγ : γ ∈ testFunctions Ω) :
-    ∫⁻ z, ‖g z * γ z‖ₑ ≤ (∫⁻ z in Ω, ENNReal.ofReal (‖g z‖ ^ 2 * K z)) ^ (1 / 2 : ℝ) *
-      (∫⁻ z in Ω, ENNReal.ofReal (‖dbar γ z‖ ^ 2 / w z)) ^ (1 / 2 : ℝ) := by
-  obtain ⟨hγd, hc, hs⟩ := hγ
-  have hγc : Continuous γ := hγd.continuous
-  have hsupp : Function.support (fun z ↦ ‖g z * γ z‖ₑ) ⊆ Ω := by
-    intro z hz
-    by_contra hzΩ
-    apply hz
-    simp [image_eq_zero_of_notMem_tsupport fun h ↦ hzΩ (hs h)]
-  rw [← setLIntegral_eq_of_support_subset hsupp]
-  set F₁ : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (‖g z‖ * Real.sqrt (K z))
-  set F₂ : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (‖γ z‖ / Real.sqrt (K z))
-  have hsK : ContinuousOn (fun z ↦ Real.sqrt (K z)) Ω := hK.sqrt
-  have hsKm : AEStronglyMeasurable (fun z ↦ Real.sqrt (K z)) (volume.restrict Ω) :=
-    hsK.aestronglyMeasurable hΩ.measurableSet
-  have hF₁ : AEMeasurable F₁ (volume.restrict Ω) := (hg.norm.mul hsKm).aemeasurable.ennreal_ofReal
-  have hF₂ : AEMeasurable F₂ (volume.restrict Ω) :=
-    (hγc.norm.measurable.aemeasurable.div hsKm.aemeasurable).ennreal_ofReal
-  have heq : ∫⁻ z in Ω, ‖g z * γ z‖ₑ = ∫⁻ z in Ω, (F₁ * F₂) z := by
-    refine setLIntegral_congr_fun hΩ.measurableSet fun z hz ↦ ?_
-    have hsq : 0 < Real.sqrt (K z) := Real.sqrt_pos.2 (hK0 z hz)
-    simp only [F₁, F₂, Pi.mul_apply]
-    rw [← ENNReal.ofReal_mul (by positivity), ← ofReal_norm, norm_mul]
-    congr 1
-    field_simp
-  have h1 : ∫⁻ z in Ω, F₁ z ^ (2 : ℝ) = ∫⁻ z in Ω, ENNReal.ofReal (‖g z‖ ^ 2 * K z) := by
-    refine setLIntegral_congr_fun hΩ.measurableSet fun z hz ↦ ?_
-    simp only [F₁]
-    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), Real.rpow_two, mul_pow,
-      Real.sq_sqrt (hK0 z hz).le]
-  have h2 : ∫⁻ z in Ω, F₂ z ^ (2 : ℝ) = ∫⁻ z in Ω, ENNReal.ofReal (‖γ z‖ ^ 2 / K z) := by
-    refine setLIntegral_congr_fun hΩ.measurableSet fun z hz ↦ ?_
-    simp only [F₂]
-    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), Real.rpow_two, div_pow,
-      Real.sq_sqrt (hK0 z hz).le]
-  rw [heq]
-  refine (ENNReal.lintegral_mul_le_Lp_mul_Lq _ Real.HolderConjugate.two_two hF₁ hF₂).trans ?_
-  rw [h1, h2]
-  exact mul_le_mul_right (ENNReal.rpow_le_rpow (hAP γ hγd hc hs) (by norm_num)) _
-
-theorem weighted_dbar_duality {Ω : Set ℂ} (hΩ : IsOpen Ω) {w K : ℂ → ℝ}
-    (hw : ContinuousOn w Ω) (hw0 : ∀ z ∈ Ω, 0 < w z)
-    (hK : ContinuousOn K Ω) (hK0 : ∀ z ∈ Ω, 0 < K z)
-    (hAP : ∀ γ : ℂ → ℂ, ContDiff ℝ (⊤ : ℕ∞) γ → HasCompactSupport γ → tsupport γ ⊆ Ω →
-      ∫⁻ z in Ω, ENNReal.ofReal (‖γ z‖ ^ 2 / K z) ≤
-        ∫⁻ z in Ω, ENNReal.ofReal (‖dbar γ z‖ ^ 2 / w z))
-    {g : ℂ → ℂ} (hg : AEStronglyMeasurable g (volume.restrict Ω))
-    (hgK : ∫⁻ z in Ω, ENNReal.ofReal (‖g z‖ ^ 2 * K z) < ∞) :
-    ∃ U : ℂ → ℂ,
-      ∫⁻ z in Ω, ENNReal.ofReal (‖U z‖ ^ 2 * w z) ≤
-        ∫⁻ z in Ω, ENNReal.ofReal (‖g z‖ ^ 2 * K z) ∧
-      IsWeakDbarSol Ω U g := by
-  set X := ∫⁻ z in Ω, ENNReal.ofReal (‖g z‖ ^ 2 * K z)
-  set A := dbarOp hΩ hw hw0
-  have hHolder : ∀ γ : testFunctions Ω,
-      ∫⁻ z, ‖g z * (γ : ℂ → ℂ) z‖ₑ ≤ X ^ (1 / 2 : ℝ) * ‖A γ‖ₑ := by
-    intro γ
-    rw [enorm_dbarOp]
-    exact lintegral_enorm_mul_le hΩ hK hK0 hAP hg γ.property
-  have hXlt : X ^ (1 / 2 : ℝ) < ∞ := ENNReal.rpow_lt_top_of_nonneg (by norm_num) hgK.ne
-  have hint : ∀ γ : testFunctions Ω, Integrable fun z ↦ g z * (γ : ℂ → ℂ) z := by
-    intro γ
-    obtain ⟨hγd, -, hs⟩ := γ.property
-    refine ⟨?_, ?_⟩
-    · have : (fun z ↦ g z * (γ : ℂ → ℂ) z) = Ω.indicator (fun z ↦ g z * (γ : ℂ → ℂ) z) := by
-        ext z
-        by_cases hz : z ∈ Ω
-        · rw [Set.indicator_of_mem hz]
-        · rw [Set.indicator_of_notMem hz,
-            image_eq_zero_of_notMem_tsupport fun h ↦ hz (hs h), mul_zero]
-      rw [this, aestronglyMeasurable_indicator_iff hΩ.measurableSet]
-      exact hg.mul hγd.continuous.aestronglyMeasurable
-    · rw [hasFiniteIntegral_iff_eNorm]
-      exact (hHolder γ).trans_lt (ENNReal.mul_lt_top hXlt eNorm_lt_top)
-  set ℓ := ellOp g hint
-  set C := (X ^ (1 / 2 : ℝ)).toReal
-  have hbound : ∀ γ, ‖ℓ γ‖ ≤ C * ‖A γ‖ := by
-    intro γ
-    rw [← toReal_eNorm (ℓ γ), ← toReal_eNorm (A γ), ← ENNReal.toReal_mul]
-    refine ENNReal.toReal_mono (ENNReal.mul_ne_top hXlt.ne eNorm_ne_top) ?_
-    change ‖-∫ z, g z * (γ : ℂ → ℂ) z‖ₑ ≤ _
-    rw [eNorm_neg]
-    exact (eNorm_integral_le_lintegral_eNorm _).trans (hHolder γ)
-  obtain ⟨u, hu, hul⟩ := exists_inner_eq_of_bound A ℓ ENNReal.toReal_nonneg hbound
-  set U : ℂ → ℂ := Ω.indicator (fun z ↦ wfac w z * conj (u z)) with hU
-  have hUbound : ∫⁻ z in Ω, ENNReal.ofReal (‖U z‖ ^ 2 * w z) ≤ X := by
-    have h1 : ∫⁻ z in Ω, ENNReal.ofReal (‖U z‖ ^ 2 * w z) =
-        ∫⁻ z in Ω, ‖u z‖ₑ ^ (2 : ℝ) := by
-      refine setLIntegral_congr_fun hΩ.measurableSet fun z hz ↦ ?_
-      rw [hU, Set.indicator_of_mem hz, norm_wfac_mul_sq (hw0 z hz), Complex.norm_conj,
-        ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by norm_num),
-        Real.rpow_two]
-      congr 1
-      field_simp [(hw0 z hz).ne']
-    have h2 : ∫⁻ z in Ω, ‖u z‖ₑ ^ (2 : ℝ) = ‖u‖ₑ ^ (2 : ℝ) := by
-      rw [lintegral_rpow_eNorm_eq_rpow_eLpNorm' (by norm_num), Lp.eNorm_def,
-        eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top (Lp.aestronglyMeasurable u),
-        ENNReal.toReal_ofNat]
-    have h3 : ‖u‖ₑ ≤ X ^ (1 / 2 : ℝ) := by
-      rw [← ofReal_norm, ← ENNReal.ofReal_toReal hXlt.ne]
-      exact ENNReal.ofReal_le_ofReal hu
-    rw [h1, h2]
-    calc ‖u‖ₑ ^ (2 : ℝ) ≤ (X ^ (1 / 2 : ℝ)) ^ (2 : ℝ) := by gcongr
-      _ = X := by rw [← ENNReal.rpow_mul]; norm_num
-  have hUm : AEStronglyMeasurable U (volume.restrict Ω) := by
-    refine AEStronglyMeasurable.indicator ?_ hΩ.measurableSet
-    exact ((continuousOn_wfac hw hw0).aestronglyMeasurable hΩ.measurableSet).mul
-      (Complex.continuous_conj.comp_aestronglyMeasurable (Lp.aestronglyMeasurable u))
-  refine ⟨U, hUbound, ?_, ?_, ?_⟩
-  · exact locallyIntegrableOn_of_lintegral_lt_top hΩ hw hw0 hUm (hUbound.trans_lt hgK)
-  · exact locallyIntegrableOn_of_lintegral_lt_top hΩ hK hK0 hg hgK
-  · intro α hα hc hs
-    set a : testFunctions Ω := ⟨α, hα, hc, hs⟩
-    have hfun : (fun z ↦ U z * dbar α z) =
-        Ω.indicator (fun z ↦ wfac w z * conj (u z) * dbar α z) :=
-      funext fun z ↦ (Set.indicator_mul_left _ _ _).symm
-    calc ∫ z, U z * dbar α z = ∫ z in Ω, wfac w z * conj (u z) * dbar α z := by
-          rw [hfun, integral_indicator hΩ.measurableSet]
-      _ = ∫ z in Ω, inner ℂ (u z) ((A a : ℂ → ℂ) z) := by
-          refine integral_congr_ae ?_
-          filter_upwards [MemLp.coeFn_toLp (memLp_wfac_dbar hΩ hw hw0 a.property)] with z hz
-          rw [RCLike.inner_apply]
-          change _ = ((memLp_wfac_dbar hΩ hw hw0 a.property).toLp _ : ℂ → ℂ) z * _
-          rw [hz]
-          ring
-      _ = inner ℂ u (A a) := (L2.inner_def _ _).symm
-      _ = ℓ a := (hul a).symm
-      _ = -∫ z, g z * α z := rfl
 
 end MOO

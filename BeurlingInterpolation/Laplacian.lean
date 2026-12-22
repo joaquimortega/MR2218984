@@ -6,18 +6,26 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
 # M09 — Computing Laplacians in the plane
 
 Mathlib's Laplacian `Δ` of functions `ℂ → ℝ` in terms of the partial derivatives, and the explicit
-Laplacians used for the weight.
+Laplacians used for the weight. At the end there are three lemmas on functions of a real variable
+that are needed to differentiate the profiles of the weight twice.
+
+## Implementation notes
+
+The radial functions are treated with `ContDiffAt.laplacian_comp_norm_sq` of Tau Ceti, the others
+with `laplacian_eq_add_of_hasDerivAt`, where the partial derivatives are given as `HasDerivAt`
+statements along the horizontal and the vertical line through the point.
 -/
 
 public noncomputable section
 
-open Complex Set MeasureTheory Metric Filter Laplacian
-open scoped ENNReal Topology ComplexConjugate
+open Complex Set Filter Laplacian
+open scoped Topology
 
 namespace MOO
 
@@ -65,19 +73,6 @@ theorem laplacian_eq_add_of_hasDerivAt {f : ℂ → ℝ} {z : ℂ} {f₁ f₂ : 
     simpa only [mul_one, add_comm] using h₁
   · exact hasDerivAt_line (c := z.re) (t₀ := z.im) hf (re_add_im z) h₂ h₂'
 
-/-- The Laplacian of a finite sum. -/
-theorem laplacian_finsetSum {ι : Type*} (s : Finset ι) {f : ι → ℂ → ℝ} {z : ℂ}
-    (hf : ∀ i ∈ s, ContDiffAt ℝ 2 (f i) z) :
-    Δ (fun w ↦ ∑ i ∈ s, f i w) z = ∑ i ∈ s, Δ (f i) z := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.forall_mem_insert] at hf
-    simp only [Finset.sum_insert hi]
-    rw [← ih hf.2]
-    exact hf.1.laplacian_add (ContDiffAt.sum hf.2)
-
 /-- `Δ log |z - a|² = 0` off `a`. -/
 theorem laplacian_log_norm_sub_sq {a z : ℂ} (hz : z ≠ a) :
     Δ (fun w : ℂ ↦ Real.log (‖w - a‖ ^ 2)) z = 0 := by
@@ -89,58 +84,64 @@ theorem laplacian_log_norm_sub_sq {a z : ℂ} (hz : z ≠ a) :
 /-- `Δ log (1 + |z|²) = 4 / (1 + |z|²)²`. -/
 theorem laplacian_log_one_add_norm_sq (z : ℂ) :
     Δ (fun w : ℂ ↦ Real.log (1 + ‖w‖ ^ 2)) z = 4 / (1 + ‖z‖ ^ 2) ^ 2 := by
-  have hsq : ∀ x y : ℝ, ‖(x : ℂ) + y * I‖ ^ 2 = x ^ 2 + y ^ 2 := fun x y ↦ by
-    rw [Complex.sq_norm, normSq_add_mul_I]
-  have hz : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
-    conv_lhs => rw [← re_add_im z]
-    exact hsq _ _
-  have key : ∀ c t : ℝ, HasDerivAt (fun x : ℝ ↦ Real.log (1 + (x ^ 2 + c ^ 2)))
-      (2 * t / (1 + (t ^ 2 + c ^ 2))) t := fun c t ↦ by
-    have h := (((hasDerivAt_pow 2 t).add_const (c ^ 2)).const_add 1).log (by positivity)
-    simpa using h
-  have key' : ∀ c t : ℝ, HasDerivAt (fun x : ℝ ↦ 2 * x / (1 + (x ^ 2 + c ^ 2)))
-      ((2 * (1 + (t ^ 2 + c ^ 2)) - 2 * t * (2 * t)) / (1 + (t ^ 2 + c ^ 2)) ^ 2) t := fun c t ↦ by
-    have h := ((hasDerivAt_id t).const_mul 2).div
-      (((hasDerivAt_pow 2 t).add_const (c ^ 2)).const_add 1) (by positivity)
-    simpa [Pi.div_def] using h
-  have hf : ContDiffAt ℝ 2 (fun w : ℂ ↦ Real.log (1 + ‖w‖ ^ 2)) z :=
-    (contDiffAt_const.add (contDiff_norm_sq ℝ).contDiffAt).log (by positivity)
-  rw [laplacian_eq_add_of_hasDerivAt hf (f₁ := fun x ↦ 2 * x / (1 + (x ^ 2 + z.im ^ 2)))
-    (f₂ := fun y ↦ 2 * y / (1 + (y ^ 2 + z.re ^ 2)))
-    (.of_forall fun t ↦ by simpa only [hsq] using key z.im t) (key' _ _)
-    (.of_forall fun t ↦ by simpa only [hsq, add_comm (z.re ^ 2)] using key z.re t) (key' _ _), hz]
-  have h0 : (1 + (z.re ^ 2 + z.im ^ 2)) ≠ 0 := by positivity
-  rw [add_comm (z.im ^ 2)]
+  have h0 : 0 < 1 + ‖z‖ ^ 2 := by positivity
+  have hF : ContDiffAt ℝ 2 (fun s : ℝ ↦ Real.log (1 + s)) (‖z‖ ^ 2) :=
+    (contDiffAt_const.add contDiffAt_id).log h0.ne'
+  have h1 : (deriv fun s : ℝ ↦ Real.log (1 + s)) = fun s ↦ (1 + s)⁻¹ := by
+    funext s
+    rw [deriv_comp_const_add, Real.deriv_log]
+  have h2 : HasDerivAt (fun s : ℝ ↦ (1 + s)⁻¹) (-1 / (1 + ‖z‖ ^ 2) ^ 2) (‖z‖ ^ 2) :=
+    ((hasDerivAt_id _).const_add 1).inv h0.ne'
+  rw [hF.laplacian_comp_norm_sq, h1, h2.deriv, finrank_real_complex]
   field_simp
   ring
 
+/-- The function `√(1 + y²)` of `z = x + i y` is smooth. -/
 theorem contDiff_sqrt_one_add_im_sq {n : WithTop ℕ∞} :
     ContDiff ℝ n fun w : ℂ ↦ √(1 + w.im ^ 2) :=
   (contDiff_const.add (imCLM.contDiff.pow 2)).sqrt fun w ↦ by
     change 1 + w.im ^ 2 ≠ 0
     positivity
 
+/-- The derivative of `x ↦ √(c + x²)`. -/
+theorem hasDerivAt_sqrt_const_add_sq {c x : ℝ} (h : 0 < c + x ^ 2) :
+    HasDerivAt (fun x : ℝ ↦ √(c + x ^ 2)) (x / √(c + x ^ 2)) x := by
+  refine (((hasDerivAt_pow 2 x).const_add c).sqrt h.ne').congr_deriv ?_
+  have := Real.sqrt_pos.2 h
+  field_simp
+  ring
+
+/-- The second derivative of `x ↦ √(c + x²)`. -/
+theorem hasDerivAt_div_sqrt_const_add_sq {c x : ℝ} (h : 0 < c + x ^ 2) :
+    HasDerivAt (fun x : ℝ ↦ x / √(c + x ^ 2)) (c / √(c + x ^ 2) ^ 3) x := by
+  have hs := Real.sqrt_pos.2 h
+  refine ((hasDerivAt_id x).div (hasDerivAt_sqrt_const_add_sq h) hs.ne').congr_deriv ?_
+  have h2 := Real.sq_sqrt h.le
+  simp only [id_eq]
+  field_simp
+  linear_combination h2
+
 /-- `Δ √(1 + y²) = (1 + y²)^{-3/2}`. -/
 theorem laplacian_sqrt_one_add_im_sq (z : ℂ) :
     Δ (fun w : ℂ ↦ √(1 + w.im ^ 2)) z = 1 / √(1 + z.im ^ 2) ^ 3 := by
   have hpos : ∀ t : ℝ, 0 < 1 + t ^ 2 := fun t ↦ by positivity
-  have key : ∀ t : ℝ, HasDerivAt (fun y : ℝ ↦ √(1 + y ^ 2)) (t / √(1 + t ^ 2)) t := fun t ↦ by
-    have h := ((hasDerivAt_pow 2 t).const_add 1).sqrt (hpos t).ne'
-    refine h.congr_deriv ?_
-    have := Real.sqrt_pos.2 (hpos t)
-    field_simp
-    ring
-  have key' : HasDerivAt (fun y : ℝ ↦ y / √(1 + y ^ 2)) (1 / √(1 + z.im ^ 2) ^ 3) z.im := by
-    have hs := Real.sqrt_pos.2 (hpos z.im)
-    refine ((hasDerivAt_id z.im).div (key z.im) hs.ne').congr_deriv ?_
-    have h2 := Real.sq_sqrt (hpos z.im).le
-    simp only [id_eq]
-    field_simp
-    linear_combination h2
   rw [laplacian_eq_add_of_hasDerivAt contDiff_sqrt_one_add_im_sq.contDiffAt (f₁ := fun _ ↦ 0)
       (a := 0) (.of_forall fun t ↦ by
       simpa using hasDerivAt_const t (√(1 + z.im ^ 2))) (hasDerivAt_const _ _)
-    (.of_forall fun t ↦ by simpa using key t) key', zero_add]
+    (.of_forall fun t ↦ by simpa using hasDerivAt_sqrt_const_add_sq (hpos t))
+    (hasDerivAt_div_sqrt_const_add_sq (hpos z.im)), zero_add]
+
+/-- A function on an open subset of `ℝ` with a continuous second derivative is of class `C²`. -/
+theorem contDiffOn_two_of_hasDerivAt {f f' f'' : ℝ → ℝ} {s : Set ℝ} (hs : IsOpen s)
+    (hf : ∀ x ∈ s, HasDerivAt f (f' x) x) (hf' : ∀ x ∈ s, HasDerivAt f' (f'' x) x)
+    (hc : ContinuousOn f'' s) : ContDiffOn ℝ 2 f s := by
+  have h1 : ContDiffOn ℝ 1 f' s := by
+    rw [show (1 : WithTop ℕ∞) = 0 + 1 from rfl, contDiffOn_succ_iff_deriv_of_isOpen hs]
+    exact ⟨fun x hx ↦ (hf' x hx).differentiableAt.differentiableWithinAt, by simp,
+      contDiffOn_zero.2 (hc.congr fun x hx ↦ (hf' x hx).deriv)⟩
+  rw [show (2 : WithTop ℕ∞) = 1 + 1 from rfl, contDiffOn_succ_iff_deriv_of_isOpen hs]
+  exact ⟨fun x hx ↦ (hf x hx).differentiableAt.differentiableWithinAt, by simp,
+    h1.congr fun x hx ↦ (hf x hx).deriv⟩
 
 /-- Gluing two differentiable functions of a real variable at a point `c` where their values and
 their derivatives agree. -/

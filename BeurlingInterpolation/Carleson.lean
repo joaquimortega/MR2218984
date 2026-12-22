@@ -7,6 +7,7 @@ module
 
 public import BeurlingInterpolation.Necessity
 import BeurlingInterpolation.Outer
+import BeurlingInterpolation.Schwarz
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Data.Fintype.Lattice

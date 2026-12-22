@@ -6,17 +6,22 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
+public import TauCeti.Analysis.Complex.Wirtinger.Basic
 
 /-!
-# M13 — The `∂̄`-operator: definitions
+# M13 — The `∂̄`-operator: definition
 
-**Provenance.** Copied from the companion project MR1655834 (`BerndtssonOrtegaCerda/Defs.lean`, same
-author, Apache-2.0).
+`dbar f z` is the Wirtinger derivative `∂f/∂z̄` of a function of one variable, in coordinates. It is
+the value at `1` of Tau Ceti's `TauCeti.conjWirtingerDeriv f z` (`dbar_eq_conjWirtingerDeriv`),
+whose calculus is used in the proofs.
+
+**Provenance.** The definition is copied from the companion project MR1655834
+(`BerndtssonOrtegaCerda/Defs.lean`, same author, Apache-2.0).
 -/
 
 @[expose] public noncomputable section
 
-open Complex MeasureTheory
+open Complex
 
 namespace MOO
 
@@ -24,15 +29,9 @@ namespace MOO
 def dbar (f : ℂ → ℂ) (z : ℂ) : ℂ :=
   (1 / 2 : ℂ) * (fderiv ℝ f z 1 + I * fderiv ℝ f z I)
 
-/-- The Laplacian with the normalization `∂²/∂z∂z̄`, one quarter of the usual one. -/
-def lap (φ : ℂ → ℝ) (z : ℂ) : ℝ :=
-  (1 / 4 : ℝ) * Laplacian.laplacian φ z
-
-/-- `u` solves `∂̄u = g` on the open set `Ω` in the sense of distributions: `u, g` are locally
-integrable on `Ω` and `∫ u ∂̄α = -∫ g α` for every smooth `α` with compact support in `Ω`. -/
-def IsWeakDbarSol (Ω : Set ℂ) (u g : ℂ → ℂ) : Prop :=
-  LocallyIntegrableOn u Ω ∧ LocallyIntegrableOn g Ω ∧
-    ∀ α : ℂ → ℂ, ContDiff ℝ (⊤ : ℕ∞) α → HasCompactSupport α → tsupport α ⊆ Ω →
-      ∫ z, u z * dbar α z = -∫ z, g z * α z
+/-- `dbar f z` is the value at `1` of Tau Ceti's conjugate Wirtinger derivative of `f` at `z`. -/
+theorem dbar_eq_conjWirtingerDeriv (f : ℂ → ℂ) (z : ℂ) :
+    dbar f z = TauCeti.conjWirtingerDeriv f z 1 := by
+  simp [dbar, TauCeti.conjWirtingerDeriv_apply]
 
 end MOO

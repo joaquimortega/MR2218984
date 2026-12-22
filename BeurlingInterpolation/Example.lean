@@ -9,12 +9,22 @@ public import BeurlingInterpolation.Main
 
 /-!
 # M17 — Remark 2: condition (i) does not imply condition (ii)
+
+The variety `sectorVariety` consists of `2ⁿ` equispaced points on each of the segments
+`{Im z = 2ⁿ, |Re z| < Im z}`, `n ≥ 1`, with multiplicity one. It satisfies condition (i) and not
+condition (ii) for any Beurling weight (`remark2`).
+
+## Implementation notes
+
+The points are numbered as `pt n j`, with `n ≥ 1` the row and `j < 2ⁿ` the position in the row.
+The number of points of a disc is bounded by the cardinality of an interval of integers: that of the
+positions in the row, if the disc meets one row only, and that of the codes `2ᵏ + i` of the points
+`pt k i` otherwise.
 -/
 
 @[expose] public noncomputable section
 
-open Complex Set MeasureTheory Metric Filter
-open scoped ENNReal Topology ComplexConjugate
+open Complex Set Metric
 
 namespace MOO
 
@@ -362,8 +372,7 @@ private theorem not_conditionII_sectorVariety (hω : IsBeurlingWeight ω) :
 sector `|Re z| < Im z`, satisfies condition (i) but not condition (ii). -/
 theorem remark2 (hω : IsBeurlingWeight ω) :
     (∀ a ∈ sectorVariety.support, |a.re| < a.im) ∧ ConditionI (weight ω) sectorVariety ∧
-      ¬ ConditionII ω sectorVariety :=
-  by
+      ¬ ConditionII ω sectorVariety := by
   refine ⟨fun a ha ↦ ?_, conditionI_sectorVariety hω, not_conditionII_sectorVariety hω⟩
   rw [support_sectorVariety] at ha
   obtain ⟨n, a, -, -, hlt, rfl⟩ := ha
@@ -377,8 +386,7 @@ is a variety in the sector `|Re z| < Im z` that satisfies condition (i) but not 
 particular it is not `A_p`-interpolating. -/
 theorem exists_conditionI_not_conditionII (hω : IsBeurlingWeight ω) :
     ∃ X : Variety, (∀ a ∈ X.support, |a.re| < a.im) ∧ ConditionI (weight ω) X ∧
-      ¬ ConditionII ω X ∧ ¬ IsInterpolating (weight ω) X :=
-  by
+      ¬ ConditionII ω X ∧ ¬ IsInterpolating (weight ω) X := by
   obtain ⟨h1, h2, h3⟩ := remark2 hω
   exact ⟨sectorVariety, h1, h2, h3, fun h ↦ h3 ((theorem1 hω _).1 h).right⟩
 

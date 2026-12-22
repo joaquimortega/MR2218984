@@ -7,15 +7,26 @@ module
 
 public import BeurlingInterpolation.Carleson
 public import BeurlingInterpolation.Sufficiency
+import BeurlingInterpolation.Schwarz
 
 /-!
 # M16 — Main results: Theorem 1, Theorem A for Beurling weights, `Ê'(ℝ)`
+
+* `theorem1`: conditions (i) and (ii) characterize the `A_p`-interpolating varieties, for each
+  Beurling weight; `theorem1_fourierE` is the case of the algebra `Ê'(ℝ)`.
+* `theoremA`: the characterization by the derivatives of a function of `A_p` that vanishes on `X`.
+* `isInterpolating_iff_conditionI`: in a region `|Im z| ≤ C ω |z|` condition (i) is enough.
+
+## Implementation notes
+
+The last result is Theorem 1 for the weight `c ω`, for which condition (ii) is empty. That condition
+(i) passes from `ω` to `c ω` (`ConditionI.const_mul`) is proved by covering the disc `D(λ, c q(λ))`
+by a number of small discs that does not depend on `λ`.
 -/
 
 public noncomputable section
 
-open Complex Set MeasureTheory Metric Filter
-open scoped ENNReal Topology ComplexConjugate
+open Set Metric
 
 namespace MOO
 
@@ -179,7 +190,7 @@ private theorem exists_bigWeight_le_of_region (hω : IsBeurlingWeight ω) {c : �
     ∃ K : ℝ, 0 < K ∧ ∀ a z : ℂ, |a.im| ≤ c * ω ‖a‖ → ‖z - a‖ ≤ c * bigWeight ω a →
       bigWeight ω a ≤ K * bigWeight ω z := by
   have hc0 : 0 < c := by linarith
-  obtain ⟨D, hD⟩ := hω.exists_subadditive
+  obtain ⟨D, -, hD⟩ := hω.exists_le_add_add
   set η : ℝ := 1 / (2 * c * (1 + c)) with hη
   have hη0 : 0 < η := by positivity
   obtain ⟨Cη, -, hsub⟩ := hω.exists_le_mul_add hη0
@@ -192,11 +203,10 @@ private theorem exists_bigWeight_le_of_region (hω : IsBeurlingWeight ω) {c : �
     unfold weight
     linear_combination ha
   have hcq : 0 ≤ c * bigWeight ω a := mul_nonneg hc0.le (bigWeight_pos ω a).le
-  have h1 : ω ‖a‖ ≤ ω (‖z‖ + c * bigWeight ω a) := by
-    refine hω.monotoneOn (norm_nonneg a) (add_nonneg (norm_nonneg z) hcq) ?_
+  have h2 : ω ‖a‖ ≤ ω ‖z‖ + ω (c * bigWeight ω a) + D := by
+    refine hD _ _ _ (norm_nonneg a) (norm_nonneg z) hcq ?_
     have := norm_le_norm_add_norm_sub z a
     linarith
-  have h2 := hD ‖z‖ (c * bigWeight ω a) (norm_nonneg z) hcq
   have h3 := hsub _ hcq
   have h4 : η * (c * bigWeight ω a) ≤ η * c + ω ‖a‖ / 2 := by
     have h5 : η * c * (1 + c) = 1 / 2 := by rw [hη]; field_simp
@@ -205,8 +215,7 @@ private theorem exists_bigWeight_le_of_region (hω : IsBeurlingWeight ω) {c : �
       _ = η * c + η * c * (1 + c) * ω ‖a‖ := by ring
       _ = _ := by rw [h5]; ring
   have h6 : ω ‖a‖ ≤ 2 * ω ‖z‖ + |E| := by linarith [le_abs_self E]
-  have h7 : ω ‖z‖ ≤ bigWeight ω z :=
-    le_trans (le_add_of_nonneg_left (abs_nonneg _)) (weight_le_bigWeight ω z)
+  have h7 := apply_norm_le_bigWeight ω z
   have h8 := one_le_bigWeight ω z
   have h9 : ω ‖a‖ ≤ (2 + |E|) * bigWeight ω z := by
     have := le_mul_of_one_le_right (abs_nonneg E) h8
@@ -300,7 +309,7 @@ theorem ConditionI.const_mul (hω : IsBeurlingWeight ω) (h : ConditionI (weight
       (if ‖w - a‖ ≤ q then X.mult w * Real.log (q / ‖w - a‖) else 0) +
         Real.log c * X.mult w := by
     intro w hw
-    have hr : 0 < ‖w - a‖ := norm_pos_iff.2 (sub_ne_zero.2 (Finset.mem_erase.1 hw).1)
+    have hr : 0 < ‖w - a‖ := X.norm_sub_pos_of_mem_near_erase hw
     split_ifs with hwq
     · rw [mul_comm (Real.log c), ← mul_add]
       gcongr
@@ -324,10 +333,8 @@ theorem ConditionI.const_mul (hω : IsBeurlingWeight ω) (h : ConditionI (weight
   have hmem : a ∈ X.near a q' := (X.mem_near).2 ⟨ha, by simpa using hq0'.le⟩
   have hn : ∑ w ∈ (X.near a q').erase a, (X.mult w : ℝ) + X.mult a ≤ N * q := by
     rw [Finset.sum_erase_add _ _ hmem]
-    refine (Finset.sum_le_sum_of_subset_of_nonneg (fun w hw ↦ ?_)
+    exact (Finset.sum_le_sum_of_subset_of_nonneg (X.near_mono a hqc)
       fun _ _ _ ↦ Nat.cast_nonneg _).trans (hcount a ha)
-    obtain ⟨hwX, hw⟩ := (X.mem_near).1 hw
-    exact (X.mem_near).2 ⟨hwX, hw.trans hqc⟩
   have h2 := h₁ a ha
   rw [← hq] at h2
   have h3 := mul_le_mul_of_nonneg_left hn hlc

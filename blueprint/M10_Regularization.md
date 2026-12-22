@@ -11,3 +11,9 @@ Put `A' = (16+3D)A`, `R x = A'(1 + W₂(√(T²+x²)))`, `T ≥ 1` to be chosen.
 **exists_regularization.** `R` from `exists_radius` with `max (2A) 1`; `Q z = R x θ(y/R x)`. `|y| ≤ Q ≤ |y| + (3/8)R`, `Q ≥ (3/8)R ≥ (3/8)(1+ω|x|)`. With `ω|z| ≤ ω|x| + ω|y| + D ≤ ω|x| + |y| + C`: `q ≤ 1 + p ≤ C'Q`. Upper bound:
 `R ≤ C(1+ω|x|) ≤ 2C q` (`|x| ≤ |z|`). If `|y| ≤ A(1+ω|x|) ≤ R/2`: `ΔQ ≥ (3/(4R))(3/4) ≥ c/q`. Take the smallest `c`.
 **lemma8.** `P = Q`. `|y| ≤ cω|z|`, `ω|z| ≤ ω|x| + η|y| + C_η + D` with `|c|η ≤ 1/2`: `|y| ≤ 2|c|(ω|x| + C_η + D) ≤ A(1+ω|x|)`. `q ≤ 1+p ≤ 2q`. `ΔP ≥ c'/q ≥ κ/P`.
+
+## Implementation notes
+* The means are written as `segmentMean f X = ∫₀¹ f(sX) ds`: this is continuous in `X ∈ ℝ`, increasing for `X ≥ 0` by monotonicity of the integral (no differentiation), and equal to `X⁻¹∫_0^X f`, so that `hasDerivAt_segmentMean` is the fundamental theorem of calculus. `ω` is replaced by `t ↦ ω(max t 0)`.
+* `exists_double_mean` contains `W₂` and its properties, `exists_deriv_comp_sqrt` the composition with `√(T²+x²)`.
+* `θ'` is `profileDeriv`, defined by cases, and `θ''` is written as `(3/2) max(1-u²) 0`; both derivatives come from `hasDerivAt_ite_le` (M09) at `±1`, and `contDiff_profile` from `contDiffOn_two_of_hasDerivAt`.
+* The inequality `ω|z| ≤ ω|x| + ω|y| + D` comes from `IsBeurlingWeight.exists_le_add_add` (M01); the bounds of `r θ(y/r)` are `abs_le_mul_profile`, `mul_profile_le` and `div_le_mul_max`.

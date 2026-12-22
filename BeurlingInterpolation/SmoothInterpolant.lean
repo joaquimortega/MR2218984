@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import BeurlingInterpolation.Dbar.Defs
-import BeurlingInterpolation.Dbar.Wirtinger
 
 /-!
 # M14 — The smooth interpolating function
@@ -16,8 +15,8 @@ The function `F = ∑ p_λ 𝒳(|z - λ|² / δ_λ²)` of p. 3467.
 
 public noncomputable section
 
-open Complex Set MeasureTheory Metric Filter
-open scoped ENNReal Topology ComplexConjugate
+open Complex Set Metric TauCeti
+open scoped Topology
 
 namespace MOO
 
@@ -73,19 +72,15 @@ private theorem dbar_bump (a : ℂ) (d : ℝ) {P : ℂ → ℂ} (hP : Differenti
   have hg := ((contDiff_cutoff.differentiable one_ne_zero).differentiableAt.hasDerivAt
     (x := ‖z - a‖ ^ 2 / d ^ 2)).comp_hasFDerivAt z
     (((hasFDerivAt_id z).sub_const a).norm_sq.mul_const (d ^ 2)⁻¹)
-  have hc := ofRealCLM.hasFDerivAt.comp z hg
-  have hPd : HasFDerivAt P ((fderiv ℂ P z).restrictScalars ℝ) z :=
-    (hP z).hasFDerivAt.restrictScalars ℝ
-  have h : HasFDerivAt (bump a d P) _ z := hc.mul hPd
-  have hI : fderiv ℂ P z I = I * fderiv ℂ P z 1 := by
-    rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-  rw [dbar, h.fderiv]
-  simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.coe_restrictScalars', ofRealCLM_apply, smul_eq_mul, innerSL_apply_apply,
-    Complex.inner, ContinuousLinearMap.id_apply, Function.comp_apply, id_eq, hI, nsmul_eq_mul]
-  simp only [mul_re, conj_re, one_mul, conj_im, I_re, I_im, zero_mul, mul_neg,
-    neg_neg, zero_sub]
-  apply Complex.ext <;> simp [div_eq_mul_inv, pow_two] <;> ring
+  have hc : HasFDerivAt (fun w : ℂ ↦ (cutoff (‖w - a‖ ^ 2 / d ^ 2) : ℂ)) _ z :=
+    ofRealCLM.hasFDerivAt.comp z hg
+  have hb : dbar (bump a d P) z = P z * dbar (fun w ↦ (cutoff (‖w - a‖ ^ 2 / d ^ 2) : ℂ)) z := by
+    simp only [dbar_eq_conjWirtingerDeriv]
+    refine (congr($(conjWirtingerDeriv_fun_mul hc.differentiableAt
+      ((hP z).restrictScalars ℝ)) 1)).trans ?_
+    simp [(hP z).conjWirtingerDeriv_eq_zero]
+  rw [hb, dbar, hc.fderiv]
+  apply Complex.ext <;> simp [Complex.inner, div_eq_mul_inv, pow_two] <;> ring
 
 private theorem lt_of_bump_ne_zero {a z : ℂ} {d : ℝ} (hd : 0 < d) {P : ℂ → ℂ}
     (h : bump a d P z ≠ 0) : ‖z - a‖ < 2 * d := by
@@ -123,8 +118,7 @@ theorem exists_smooth_interpolant :
         (∀ z, G z = 0 ∨ ∃ a ∈ F, ‖z - a‖ ≤ 2 * δ a ∧
           ‖G z‖ ≤ ∑ l ∈ Finset.range (m a), ‖v a l‖) ∧
         ∀ z, dbar G z = 0 ∨ ∃ a ∈ F, δ a ≤ ‖z - a‖ ∧ ‖z - a‖ ≤ 2 * δ a ∧
-          ‖dbar G z‖ ≤ K / δ a * ∑ l ∈ Finset.range (m a), ‖v a l‖ :=
-  by
+          ‖dbar G z‖ ≤ K / δ a * ∑ l ∈ Finset.range (m a), ‖v a l‖ := by
   obtain ⟨K, hK, hKd⟩ := exists_abs_deriv_cutoff_le
   refine ⟨2 * K + 1, by positivity, fun F m δ v hδ hsep ↦ ?_⟩
   set P : ℂ → ℂ → ℂ := fun a z ↦ ∑ l ∈ Finset.range (m a), v a l * (z - a) ^ l with hPdef
@@ -147,12 +141,9 @@ theorem exists_smooth_interpolant :
     refine Finset.sum_eq_single_of_mem a ha fun b hb hba ↦ ?_
     by_contra h0
     exact hba (huniq z b hb a ha (lt_of_bump_ne_zero (hδ b hb).left h0) h)
-  have hdbar : ∀ z, dbar G z = ∑ a ∈ F, dbar (bump a (δ a) (P a)) z := by
-    intro z
-    have h : ∀ a ∈ F, DifferentiableAt ℝ (bump a (δ a) (P a)) z := fun a _ ↦
-      ((contDiff_bump a (δ a) (hP a)).differentiable one_ne_zero).differentiableAt
-    simp only [dbar, hG, fderiv_fun_sum h, _root_.sum_apply, Finset.mul_sum,
-      ← Finset.sum_add_distrib]
+  have hdbar : ∀ z, dbar G z = ∑ a ∈ F, dbar (bump a (δ a) (P a)) z := fun z ↦ by
+    simp only [dbar_eq_conjWirtingerDeriv, hG, conjWirtingerDeriv_fun_sum fun a _ ↦
+      (contDiff_bump a (δ a) (hP a)).differentiable one_ne_zero z, _root_.sum_apply]
   refine ⟨G, ContDiff.sum fun a _ ↦ contDiff_bump a (δ a) (hP a), fun a ha z hz ↦ ?_,
     fun z ↦ ?_, fun z ↦ ?_⟩
   · rw [mem_closedBall, dist_eq_norm] at hz

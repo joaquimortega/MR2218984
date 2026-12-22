@@ -37,7 +37,7 @@ that are only quoted; `ω(x) = o(x/log x)` [Bj66, 1.2.8] (we use `ω(x) = o(x)`)
 | M10 | Regularization | `R`, `θ`, `Q`, Lemma 8 | M01, M09 |
 | M11 | Potentials | `discPot`, `linePot` | M09 |
 | M12 | TotalWeight | `Φ` | M03, M10, M11 |
-| M13 | Dbar/* | Hörmander (vendored), interface | – |
+| M13 | Dbar/* | `∂̄`, Hörmander's estimate, interface | – |
 | M14 | SmoothInterpolant | `F`, `∂̄F` | M13 defs |
 | M15 | Sufficiency | (i)+(ii) ⇒ interpolating | M05, M12, M13, M14 |
 | M16 | Main | Theorem 1, Theorem A, `Ê'(ℝ)`, regions | M08, M15 |

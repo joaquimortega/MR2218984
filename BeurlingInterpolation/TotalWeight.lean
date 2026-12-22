@@ -8,6 +8,7 @@ module
 public import BeurlingInterpolation.Separation
 public import BeurlingInterpolation.Regularization
 public import BeurlingInterpolation.Potentials
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
 # M12 — The weight for Hörmander's theorem
@@ -25,8 +26,8 @@ points are each bounded by twice the logarithmic sum of `LocalData.sum_log_le`, 
 
 @[expose] public noncomputable section
 
-open Complex Set MeasureTheory Metric Filter Laplacian
-open scoped ENNReal Topology ComplexConjugate
+open Complex Metric Laplacian
+open scoped Topology
 
 namespace MOO
 
@@ -76,14 +77,27 @@ private theorem exists_comparison (hω : IsBeurlingWeight ω) (d : LocalData ω 
     exact h.trans (h5.trans (mul_le_mul_of_nonneg_right h2 hqz.le))
   · exact h5.trans (mul_le_of_le_one_left hqz.le h3)
 
+/-- `√(1 + y²)` is controlled by `q`. -/
+private theorem sqrt_one_add_im_sq_le (hω : IsBeurlingWeight ω) (z : ℂ) :
+    √(1 + z.im ^ 2) ≤ 2 * bigWeight ω z := by
+  refine Real.sqrt_le_iff.2 ⟨mul_nonneg zero_le_two (bigWeight_pos ω z).le, ?_⟩
+  nlinarith [sq_abs z.im, abs_nonneg z.im, hω.abs_im_le_bigWeight z, one_le_bigWeight ω z]
+
+/-- The number of points, with multiplicities, of a subset of the disc `D(z, ε q(z))`. -/
+private theorem sum_mult_le (d : LocalData ω X) {z : ℂ} {G : Finset ℂ}
+    (hG : G ⊆ X.near z (d.ε * bigWeight ω z)) :
+    ∑ a ∈ G, (X.mult a : ℝ) ≤ d.C * bigWeight ω z :=
+  (Finset.sum_le_sum_of_subset_of_nonneg hG fun _ _ _ ↦ Nat.cast_nonneg _).trans
+    ((X.count_eq_sum _ _).symm.trans_le (d.count_le z))
+
 /-- A disc of radius `q(a)` about a point `a` with `|Im a| ≤ ω |a|` lies in the region
 `|Im z| ≤ A (1 + ω |Re z|)`. -/
 private theorem exists_abs_im_le (hω : IsBeurlingWeight ω) :
     ∃ A : ℝ, 0 < A ∧ ∀ a z : ℂ, |a.im| ≤ ω ‖a‖ → ‖z - a‖ ≤ bigWeight ω a →
       |z.im| ≤ A * (1 + ω |z.re|) := by
-  obtain ⟨D, hD⟩ := hω.exists_subadditive
+  obtain ⟨D, hD0, hD⟩ := hω.exists_le_add_add
   obtain ⟨C, hC, hle⟩ := hω.exists_le_mul_add (η := 1 / 6) (by norm_num)
-  refine ⟨8 + 6 * C + 6 * |D|, by positivity, fun a z ha h ↦ ?_⟩
+  refine ⟨8 + 6 * C + 6 * D, by positivity, fun a z ha h ↦ ?_⟩
   have hwa : 0 ≤ ω ‖a‖ := hω.nonneg (norm_nonneg a)
   have hwx : 0 ≤ ω |z.re| := hω.nonneg (abs_nonneg _)
   have hq : bigWeight ω a ≤ 1 + 2 * ω ‖a‖ := by
@@ -100,15 +114,11 @@ private theorem exists_abs_im_le (hω : IsBeurlingWeight ω) :
     rw [abs_sub_comm] at h2
     linarith [norm_le_abs_re_add_abs_im a]
   have ht : 0 ≤ 1 + 3 * ω ‖a‖ := by positivity
-  have h1 : ω ‖a‖ ≤ ω (|z.re| + (1 + 3 * ω ‖a‖)) :=
-    hω.monotoneOn (norm_nonneg a) (add_nonneg (abs_nonneg _) ht) hx
-  have h2 := hD |z.re| _ (abs_nonneg _) ht
+  have h2 := hD _ _ _ (norm_nonneg a) (abs_nonneg _) ht hx
   have h3 := hle _ ht
-  have h4 : ω ‖a‖ ≤ 2 * ω |z.re| + 1 / 3 + 2 * C + 2 * |D| := by
-    linarith [le_abs_self D]
-  have h5 : 0 ≤ (8 + 6 * C + 6 * |D|) * ω |z.re| - 6 * ω |z.re| :=
-    sub_nonneg.2 (mul_le_mul_of_nonneg_right (by linarith [abs_nonneg D]) hwx)
-  linarith [abs_nonneg D]
+  have h5 : 0 ≤ (8 + 6 * C + 6 * D) * ω |z.re| - 6 * ω |z.re| :=
+    sub_nonneg.2 (mul_le_mul_of_nonneg_right (by linarith) hwx)
+  linarith
 
 /-- The singular part, split into the line points and the disc points. -/
 private theorem singularPart_eq_add (ε : ℝ) (F : Finset ℂ) (z : ℂ) :
@@ -126,9 +136,8 @@ private theorem contDiffAt_term {ε : ℝ} (hε : 0 < ε) {a z : ℂ} (hz : z �
       if ω ‖a‖ < |a.im| then linePot a w else discPot a (ε * bigWeight ω a) w) z := by
   refine contDiffAt_const.mul ?_
   split_ifs
-  · exact (contDiffOn_linePot a).contDiffAt (isOpen_compl_singleton.mem_nhds hz)
-  · exact (contDiffOn_discPot (mul_pos hε (bigWeight_pos ω a))).contDiffAt
-      (isOpen_compl_singleton.mem_nhds hz)
+  · exact contDiffAt_linePot hz
+  · exact contDiffAt_discPot (mul_pos hε (bigWeight_pos ω a)) hz
 
 /-- The singular part is `C²` off `F`. -/
 private theorem contDiffAt_singularPart {ε : ℝ} (hε : 0 < ε) {F : Finset ℂ} {z : ℂ} (hz : z ∉ F) :
@@ -145,22 +154,18 @@ private theorem neg_laplacian_singularPart {ε : ℝ} (hε : 0 < ε) {F : Finset
   have hne : ∀ a ∈ F, z ≠ a := fun a ha ↦ (ne_of_mem_of_not_mem ha hz).symm
   have h1 : Δ (singularPart ω X ε F) z = ∑ a ∈ F, Δ (fun w ↦ (X.mult a : ℝ) *
       if ω ‖a‖ < |a.im| then linePot a w else discPot a (ε * bigWeight ω a) w) z :=
-    laplacian_finsetSum F fun a ha ↦ contDiffAt_term hε (hne a ha)
+    TauCeti.laplacian_fun_sum fun a ha ↦ contDiffAt_term hε (hne a ha)
   rw [h1, ← Finset.sum_neg_distrib,
     ← Finset.sum_filter_add_sum_filter_not F fun a ↦ ω ‖a‖ < |a.im|]
   congr 1 <;> refine Finset.sum_congr rfl fun a ha ↦ ?_ <;>
     obtain ⟨haF, hl⟩ := Finset.mem_filter.1 ha
   · simp only [ite_eq_left hl]
-    have h2 : ContDiffAt ℝ 2 (linePot a) z :=
-      (contDiffOn_linePot a).contDiffAt (isOpen_compl_singleton.mem_nhds (hne a haF))
-    have h3 := InnerProductSpace.laplacian_smul (X.mult a : ℝ) h2
+    have h3 := InnerProductSpace.laplacian_smul (X.mult a : ℝ) (contDiffAt_linePot (hne a haF))
     simp only [Pi.smul_def, smul_eq_mul] at h3
     rw [h3, mul_neg]
   · simp only [ite_eq_right hl]
-    have h2 : ContDiffAt ℝ 2 (discPot a (ε * bigWeight ω a)) z :=
-      (contDiffOn_discPot (mul_pos hε (bigWeight_pos ω a))).contDiffAt
-        (isOpen_compl_singleton.mem_nhds (hne a haF))
-    have h3 := InnerProductSpace.laplacian_smul (X.mult a : ℝ) h2
+    have h3 := InnerProductSpace.laplacian_smul (X.mult a : ℝ)
+      (contDiffAt_discPot (mul_pos hε (bigWeight_pos ω a)) (hne a haF))
     simp only [Pi.smul_def, smul_eq_mul] at h3
     rw [h3, mul_neg]
 
@@ -227,10 +232,7 @@ private theorem sum_neg_laplacian_discPot_le (d : LocalData ω X) {K ε : ℝ} (
   have h2 : G ⊆ X.near z (d.ε * bigWeight ω z) := fun a ha ↦ by
     obtain ⟨ha, h⟩ := Finset.mem_filter.1 ha
     exact X.mem_near.2 ⟨hF (Finset.mem_filter.1 ha).1, (hcomp a h.le).2⟩
-  have h3 : ∑ a ∈ G, (X.mult a : ℝ) ≤ d.C * bigWeight ω z :=
-    (Finset.sum_le_sum_of_subset_of_nonneg h2 fun _ _ _ ↦ Nat.cast_nonneg _).trans
-      ((X.count_eq_sum _ _).symm.trans_le (d.count_le z))
-  refine (mul_le_mul_of_nonneg_right h3 (by positivity)).trans_eq ?_
+  refine (mul_le_mul_of_nonneg_right (sum_mult_le d h2) (by positivity)).trans_eq ?_
   field_simp
 
 /-- Lower bound of the Laplacian of the singular part. -/
@@ -375,12 +377,9 @@ private theorem sum_neg_linePot_le (hω : IsBeurlingWeight ω) (d : LocalData ω
           X.mult w * Real.log (bigWeight ω z / ‖w - z‖)) +
         8 * (1 + 1 / d.ε) ^ 2 * bigWeight ω z * C₂ := by
   have hq := bigWeight_pos ω z
-  have hq1 := one_le_bigWeight ω z
   have hε := d.ε_pos
   have hy := hω.abs_im_le_bigWeight z
-  have hs : √(1 + z.im ^ 2) ≤ 2 * bigWeight ω z := by
-    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-    nlinarith [sq_abs z.im, abs_nonneg z.im]
+  have hs := sqrt_one_add_im_sq_le hω z
   have hne : ∀ a ∈ F, z ≠ a := fun a ha e ↦ hz (e ▸ hF ha)
   set L := F.filter fun a ↦ ω ‖a‖ < |a.im|
   set N := L.filter fun a ↦ ‖z - a‖ ≤ d.ε * bigWeight ω z with hN
@@ -405,8 +404,7 @@ private theorem sum_neg_linePot_le (hω : IsBeurlingWeight ω) (d : LocalData ω
     refine add_le_add (mul_le_mul_of_nonneg_left ?_ (Real.log_nonneg (by linarith)))
       (mul_le_mul_of_nonneg_left
         (Finset.sum_le_sum_of_subset_of_nonneg h2 fun w hw _ ↦ hlog w hw) zero_le_two)
-    exact (Finset.sum_le_sum_of_subset_of_nonneg h2 fun _ _ _ ↦ Nat.cast_nonneg _).trans
-      ((X.count_eq_sum _ _).symm.trans_le (d.count_le z))
+    exact sum_mult_le d h2
   · set M := L.filter fun a ↦ ¬‖z - a‖ ≤ d.ε * bigWeight ω z
     have hMl : ∀ a ∈ M, ω ‖a‖ < |a.im| := fun a ha ↦
       (Finset.mem_filter.1 (Finset.mem_filter.1 ha).1).2
@@ -440,11 +438,9 @@ theorem exists_neg_singularPart_le (hω : IsBeurlingWeight ω) (d : LocalData ω
   have hlog : ∀ w ∈ X.near z (d.ε * bigWeight ω z),
       0 ≤ (X.mult w : ℝ) * Real.log (bigWeight ω z / ‖w - z‖) := by
     intro w hw
-    obtain ⟨hwX, hw⟩ := X.mem_near.1 hw
-    have hne : w ≠ z := fun e ↦ hz (e ▸ hwX)
-    refine mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg ?_)
-    rw [one_le_div (norm_pos_iff.2 (sub_ne_zero.2 hne))]
-    exact hw.trans (mul_le_of_le_one_left (bigWeight_pos ω z).le d.ε_le_one)
+    refine mul_nonneg (Nat.cast_nonneg _) (X.log_div_norm_sub_nonneg (Finset.mem_erase.2 ⟨?_, ?_⟩))
+    · exact fun e ↦ hz (e ▸ (X.mem_near.1 hw).1)
+    · exact X.near_mono z (mul_le_of_le_one_left (bigWeight_pos ω z).le d.ε_le_one) hw
   have hdisc := sum_neg_discPot_le d (ε := ε) hF hz (fun b hb ↦
     ⟨(hcomp ε hε' hεle z b hb).2.2.1, (hcomp ε hε' hεle z b hb).2.2.2⟩) hlog
   have hline := sum_neg_linePot_le hω d hK0 he hC₂ hF hz hlog
@@ -552,11 +548,8 @@ theorem exists_total_weight (hω : IsBeurlingWeight ω) (d : LocalData ω X)
   · have hq := bigWeight_pos ω z
     have h3 : β / c * Q z ≤ C / c * β * bigWeight ω z :=
       (mul_le_mul_of_nonneg_left (hQu z) (by positivity)).trans_eq (by ring)
-    have h4 : √(1 + z.im ^ 2) ≤ 2 * bigWeight ω z := by
-      refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-      nlinarith [sq_abs z.im, abs_nonneg z.im, hω.abs_im_le_bigWeight z, one_le_bigWeight ω z]
     have h5 : K * √(1 + z.im ^ 2) ≤ 2 * K * β * bigWeight ω z := by
-      refine (mul_le_mul_of_nonneg_left h4 hK.le).trans ?_
+      refine (mul_le_mul_of_nonneg_left (sqrt_one_add_im_sq_le hω z) hK.le).trans ?_
       have := mul_le_mul_of_nonneg_left hβ1 (show 0 ≤ 2 * K * bigWeight ω z by positivity)
       linear_combination this
     have h6 := singularPart_nonpos (ω := ω) (X := X) (min ε₁ ε₂) hz

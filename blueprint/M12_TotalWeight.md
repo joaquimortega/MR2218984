@@ -1,6 +1,6 @@
 # M12 TotalWeight
 Constants: `K₁` of (e) with `c = 1`, `(ε₁, K₂)` of (f), `d.C`, `d.ε`; `C₂` from `conditionII_iff`; `η₀ ∈ (0,1]` with `|Im a| ≥ η₀` for all `a ∈ Λ` with `ω|a| < |Im a|` (`IsBeurlingWeight.exists_le_abs_im`, M02).
-Off `F` all potentials are `C²` (`Im a ≠ 0` for line points, since `ω ≥ 0`), so `Δ` of the sum is the sum (`laplacian_finsetSum`, `InnerProductSpace.laplacian_smul`, stated for `v • f`).
+Off `F` all potentials are `C²` (`Im a ≠ 0` for line points, since `ω ≥ 0`), so `Δ` of the sum is the sum (`TauCeti.laplacian_fun_sum`, `InnerProductSpace.laplacian_smul`, stated for `v • f`).
 **exists_neg_laplacian_singularPart_le.** `ε₀ = min(ε₁, 1, d.ε/K, 1/K)`, `K = max K₁ K₂`.
 * Line points: `∑ m_a(-Δ linePot) ≤ (14/η₀²) (1/s³) ∑ m_a |Im a|/‖x-a‖² ≤ (14C₂/η₀²)/s³`.
 * Disc points: `∑_{‖z-a‖ < εq a} 8 m_a/(ε²q(a)²)`. For such `a`: `q a ≤ K₂ q z` and `q z ≤ K₁ q a`, so `1/(ε q a)² ≤ K₁²/(ε q z)²`, `‖a-z‖ ≤ εK₂ q z ≤ d.ε q z`, and the sum is
@@ -16,3 +16,9 @@ Off `F` all potentials are `C²` (`Im a ≠ 0` for line points, since `ω ≥ 0`
 * Upper bound: potentials `≤ 0` off `F`, `√(1+y²) ≤ 2q`: `Φ ≤ (C/c)β q + 2K_L β q`.
 * Annuli: `(β/c)Q ≥ β q`, second term `≥ 0`, third `≥ -K_S q`. `K = max` of the constants.
 * Pole at `a ∈ F`: `Q`, `s` are continuous, so bounded near `a`; the potentials of the other points are `≤ 0`; `discPot_le_log`, `linePot_le_log` times `m_a`.
+
+## Implementation notes
+* `K = max K₁ K₂` and `ε₀` are given by `exists_comparison`, which is used for both theorems; the constant `A` is given by `exists_abs_im_le`.
+* The sums over the line points and over the disc points are separate lemmas: `sum_neg_laplacian_linePot_le`, `sum_neg_laplacian_discPot_le` for the Laplacian, `sum_neg_linePot_le` (near and far points: `neg_linePot_le_near`, `neg_linePot_le_far`) and `sum_neg_discPot_le` on the annuli.
+* On the annuli the disc points and the near line points are each bounded by `2Σ`, so the final constant has `4 d.C`.
+* The filters are over the condition `ω|a| < |Im a|`, which is that of `singularPart`.

@@ -5,8 +5,8 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import BeurlingInterpolation.Schwarz
 public import BeurlingInterpolation.Stable
+import BeurlingInterpolation.Schwarz
 
 /-!
 # M06 — Necessity of condition (i): Theorem 4

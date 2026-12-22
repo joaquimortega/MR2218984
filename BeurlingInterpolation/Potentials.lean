@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import BeurlingInterpolation.Laplacian
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
 # M11 — The singular potentials
@@ -19,13 +20,15 @@ public import BeurlingInterpolation.Laplacian
 ## Implementation notes
 
 `discPot` is the composition of a `C²` profile on `(0, ∞)` with `|z - a|² / ρ²`; its first two
-derivatives are written with `min s 1`, which makes their continuity at `s = 1` evident.
+derivatives are written with `min s 1`, which makes their continuity at `s = 1` evident. Its
+Laplacian is computed with the formula of Tau Ceti for radial functions
+(`ContDiffAt.laplacian_comp_norm_sq`), and that of `linePot` with the partial derivatives.
 -/
 
 @[expose] public noncomputable section
 
-open Complex Set MeasureTheory Metric Filter Laplacian
-open scoped ENNReal Topology ComplexConjugate
+open Complex Set Filter Laplacian
+open scoped Topology
 
 namespace MOO
 
@@ -35,7 +38,7 @@ def discPot (a : ℂ) (ρ : ℝ) (z : ℂ) : ℝ :=
     (‖z - a‖ ^ 2 / ρ ^ 2 - 1) ^ 2 / 2 else 0
 
 /-- The profile of `discPot`, as a function of `s = |z - a|² / ρ²`. -/
-private noncomputable def discProfile (s : ℝ) : ℝ :=
+private def discProfile (s : ℝ) : ℝ :=
   if s ≤ 1 then Real.log s - (s - 1) + (s - 1) ^ 2 / 2 else 0
 
 private theorem hasDerivAt_discProfile {s : ℝ} (hs : 0 < s) :
@@ -75,20 +78,11 @@ private theorem hasDerivAt_discProfile' {s : ℝ} (hs : 0 < s) :
   · rw [min_eq_left h1]
   · simp [min_eq_right (le_of_not_ge h1)]
 
-private theorem contDiffOn_discProfile : ContDiffOn ℝ 2 discProfile (Ioi 0) := by
-  have hmin : ∀ x ∈ Ioi (0 : ℝ), min x 1 ≠ 0 := fun x hx ↦ (lt_min hx one_pos).ne'
-  have h1 : ContDiffOn ℝ 1 (fun x : ℝ ↦ (1 - min x 1) ^ 2 / min x 1) (Ioi 0) := by
-    rw [show (1 : WithTop ℕ∞) = 0 + 1 from rfl, contDiffOn_succ_iff_deriv_of_isOpen isOpen_Ioi]
-    refine ⟨fun x hx ↦ (hasDerivAt_discProfile' hx).differentiableAt.differentiableWithinAt,
-      by simp, contDiffOn_zero.2 ?_⟩
-    refine ContinuousOn.congr (f := fun x : ℝ ↦ 1 - 1 / min x 1 ^ 2) ?_
-      fun x hx ↦ (hasDerivAt_discProfile' hx).deriv
-    exact continuousOn_const.sub (continuousOn_const.div
-      ((continuous_id.min continuous_const).pow 2).continuousOn fun x hx ↦
-        pow_ne_zero 2 (hmin x hx))
-  rw [show (2 : WithTop ℕ∞) = 1 + 1 from rfl, contDiffOn_succ_iff_deriv_of_isOpen isOpen_Ioi]
-  exact ⟨fun x hx ↦ (hasDerivAt_discProfile hx).differentiableAt.differentiableWithinAt,
-    by simp, h1.congr fun x hx ↦ (hasDerivAt_discProfile hx).deriv⟩
+private theorem contDiffOn_discProfile : ContDiffOn ℝ 2 discProfile (Ioi 0) :=
+  contDiffOn_two_of_hasDerivAt isOpen_Ioi (fun _ hs ↦ hasDerivAt_discProfile hs)
+    (fun _ hs ↦ hasDerivAt_discProfile' hs) <| continuousOn_const.sub <|
+      continuousOn_const.div ((continuous_id.min continuous_const).pow 2).continuousOn
+        fun _ hs ↦ pow_ne_zero 2 (lt_min hs one_pos).ne'
 
 private theorem discProfile_nonpos {s : ℝ} (hs : 0 < s) : discProfile s ≤ 0 := by
   rcases le_or_gt s 1 with h1 | h1
@@ -125,83 +119,64 @@ private theorem contDiff_normSq_div (a : ℂ) (ρ : ℝ) :
 private theorem normSq_sub_pos {a z : ℂ} (hz : z ≠ a) : 0 < ‖z - a‖ ^ 2 :=
   pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hz)) 2
 
-private theorem normSq_sub_eq (a : ℂ) (x y : ℝ) :
-    ‖(x : ℂ) + y * I - a‖ ^ 2 = (x - a.re) ^ 2 + (y - a.im) ^ 2 := by
-  rw [Complex.sq_norm, normSq_apply]
-  simp [sq]
-
 section discPot
 
 variable {a z : ℂ} {ρ : ℝ}
 
+/-- `discPot` is of class `C²` off its pole. -/
 theorem contDiffOn_discPot (hρ : 0 < ρ) : ContDiffOn ℝ 2 (discPot a ρ) {a}ᶜ := by
   rw [discPot_eq hρ]
   exact contDiffOn_discProfile.comp (contDiff_normSq_div a ρ).contDiffOn fun z hz ↦
     div_pos (normSq_sub_pos hz) (pow_pos hρ 2)
 
+/-- `discPot` is of class `C²` at each point different from its pole. -/
+theorem contDiffAt_discPot (hρ : 0 < ρ) (hz : z ≠ a) : ContDiffAt ℝ 2 (discPot a ρ) z :=
+  (contDiffOn_discPot hρ).contDiffAt (isOpen_compl_singleton.mem_nhds hz)
+
+/-- The Laplacian of `discPot` off its pole is `-(8 / ρ²) (1 - |z - a|² / ρ²)₊`. -/
 theorem laplacian_discPot (hρ : 0 < ρ) (hz : z ≠ a) :
     Δ (discPot a ρ) z = -(8 / ρ ^ 2) * max (1 - ‖z - a‖ ^ 2 / ρ ^ 2) 0 := by
-  have hf : ContDiffAt ℝ 2 (discPot a ρ) z :=
-    (contDiffOn_discPot hρ).contDiffAt (isOpen_compl_singleton.mem_nhds hz)
-  rw [discPot_eq hρ] at hf ⊢
+  have hr := normSq_sub_pos hz
   have hρ2 := pow_pos hρ 2
-  set S : ℝ → ℝ → ℝ := fun x y ↦ ((x - a.re) ^ 2 + (y - a.im) ^ 2) / ρ ^ 2 with hS
-  have hSz : ‖z - a‖ ^ 2 / ρ ^ 2 = S z.re z.im := by
-    conv_lhs => rw [← re_add_im z, normSq_sub_eq]
-  have hSpos : 0 < S z.re z.im := hSz ▸ div_pos (normSq_sub_pos hz) hρ2
-  have hsq : ∀ c t : ℝ, HasDerivAt (fun x : ℝ ↦ (x - c) ^ 2) (2 * (t - c)) t := fun c t ↦ by
-    simpa using ((hasDerivAt_id t).sub_const c).fun_pow 2
-  have hx : ∀ t, HasDerivAt (fun x ↦ S x z.im) (2 * (t - a.re) / ρ ^ 2) t := fun t ↦
-    ((hsq _ t).add_const _).div_const _
-  have hy : ∀ t, HasDerivAt (fun y ↦ S z.re y) (2 * (t - a.im) / ρ ^ 2) t := fun t ↦
-    ((hsq _ t).const_add _).div_const _
-  have hlin : ∀ c t : ℝ, HasDerivAt (fun x : ℝ ↦ 2 * (x - c) / ρ ^ 2) (2 / ρ ^ 2) t :=
-    fun c t ↦ by simpa using (((hasDerivAt_id t).sub_const c).const_mul 2).div_const (ρ ^ 2)
-  have main : ∀ (g : ℝ → ℝ) (c t₀ : ℝ), 0 < g t₀ →
-      (∀ t, HasDerivAt g (2 * (t - c) / ρ ^ 2) t) →
-      (∀ᶠ t in 𝓝 t₀, HasDerivAt (fun x ↦ discProfile (g x))
-        ((1 - min (g t) 1) ^ 2 / min (g t) 1 * (2 * (t - c) / ρ ^ 2)) t) ∧
-      HasDerivAt (fun t ↦ (1 - min (g t) 1) ^ 2 / min (g t) 1 * (2 * (t - c) / ρ ^ 2))
-        ((1 - 1 / min (g t₀) 1 ^ 2) * (2 * (t₀ - c) / ρ ^ 2) * (2 * (t₀ - c) / ρ ^ 2)
-          + (1 - min (g t₀) 1) ^ 2 / min (g t₀) 1 * (2 / ρ ^ 2)) t₀ := by
-    intro g c t₀ h0 hg
-    constructor
-    · filter_upwards [(hg t₀).continuousAt.eventually (Ioi_mem_nhds h0)] with t ht
-      exact (hasDerivAt_discProfile ht).comp t (hg t)
-    · exact ((hasDerivAt_discProfile' h0).comp t₀ (hg t₀)).mul (hlin c t₀)
-  have mx := main (fun x ↦ S x z.im) a.re z.re hSpos hx
-  have my := main (fun y ↦ S z.re y) a.im z.im hSpos hy
-  have ex : (fun x : ℝ ↦ discProfile (‖(x : ℂ) + z.im * I - a‖ ^ 2 / ρ ^ 2)) =
-      fun x ↦ discProfile (S x z.im) := by simp only [normSq_sub_eq, hS]
-  have ey : (fun y : ℝ ↦ discProfile (‖(z.re : ℂ) + y * I - a‖ ^ 2 / ρ ^ 2)) =
-      fun y ↦ discProfile (S z.re y) := by simp only [normSq_sub_eq, hS]
-  rw [laplacian_eq_add_of_hasDerivAt hf (ex ▸ mx.1) mx.2 (ey ▸ my.1) my.2, hSz]
-  have key : (z.re - a.re) ^ 2 + (z.im - a.im) ^ 2 = ρ ^ 2 * S z.re z.im := by
-    rw [hS]; field_simp
-  rcases le_or_gt (S z.re z.im) 1 with h1 | h1
+  set G : ℝ → ℝ := fun t ↦ discProfile (t / ρ ^ 2)
+  have hG : ContDiffAt ℝ 2 G (‖z - a‖ ^ 2) :=
+    ContDiffAt.comp (g := discProfile) (f := fun t ↦ t / ρ ^ 2) _
+      (contDiffOn_discProfile.contDiffAt (Ioi_mem_nhds (div_pos hr hρ2)))
+      (contDiffAt_id.div_const _)
+  have hd : ∀ t : ℝ, HasDerivAt (fun t ↦ t / ρ ^ 2) (1 / ρ ^ 2) t := fun t ↦
+    (hasDerivAt_id t).div_const _
+  have hG1 : ∀ᶠ t in 𝓝 (‖z - a‖ ^ 2),
+      deriv G t = (1 - min (t / ρ ^ 2) 1) ^ 2 / min (t / ρ ^ 2) 1 * (1 / ρ ^ 2) := by
+    filter_upwards [Ioi_mem_nhds hr] with t ht
+    exact ((hasDerivAt_discProfile (div_pos ht hρ2)).comp t (hd t)).deriv
+  have hG2 : deriv (deriv G) (‖z - a‖ ^ 2) =
+      (1 - 1 / min (‖z - a‖ ^ 2 / ρ ^ 2) 1 ^ 2) * (1 / ρ ^ 2) * (1 / ρ ^ 2) := by
+    rw [EventuallyEq.deriv_eq hG1]
+    exact (((hasDerivAt_discProfile' (div_pos hr hρ2)).comp (‖z - a‖ ^ 2)
+      (hd _)).mul_const _).deriv
+  have ht := congrFun (TauCeti.laplacian_comp_add_right (fun y : ℂ ↦ G (‖y‖ ^ 2)) (-a)) z
+  simp only [← sub_eq_add_neg] at ht
+  rw [discPot_eq hρ, ht, hG.laplacian_comp_norm_sq, hG1.self_of_nhds, hG2, finrank_real_complex]
+  rcases le_or_gt (‖z - a‖ ^ 2 / ρ ^ 2) 1 with h1 | h1
   · rw [min_eq_left h1, max_eq_left (sub_nonneg.2 h1)]
-    set s := S z.re z.im
-    have hs0 : s ≠ 0 := hSpos.ne'
-    have e : ∀ X Y : ℝ, (1 - 1 / s ^ 2) * (2 * X / ρ ^ 2) * (2 * X / ρ ^ 2)
-        + (1 - s) ^ 2 / s * (2 / ρ ^ 2)
-        + ((1 - 1 / s ^ 2) * (2 * Y / ρ ^ 2) * (2 * Y / ρ ^ 2) + (1 - s) ^ 2 / s * (2 / ρ ^ 2))
-        = 4 * (1 - 1 / s ^ 2) * (X ^ 2 + Y ^ 2) / ρ ^ 4 + 4 * ((1 - s) ^ 2 / s) / ρ ^ 2 :=
-      fun X Y ↦ by ring
-    rw [e, key]
+    have hn : ‖z - a‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hz)
     field_simp
     ring
   · rw [min_eq_right h1.le, max_eq_right (sub_nonpos.2 h1.le)]
     ring
 
+/-- `discPot` is nonpositive off its pole. -/
 theorem discPot_nonpos (ρ : ℝ) (hz : z ≠ a) : discPot a ρ z ≤ 0 := by
   rcases lt_or_ge 0 ρ with hρ | hρ
   · rw [discPot_eq hρ]
     exact discProfile_nonpos (div_pos (normSq_sub_pos hz) (pow_pos hρ 2))
   · exact (ite_eq_right (not_lt.2 (hρ.trans (norm_nonneg _)))).le
 
+/-- `discPot a ρ` vanishes off the disc `D(a, ρ)`. -/
 theorem discPot_eq_zero (h : ρ ≤ ‖z - a‖) : discPot a ρ z = 0 :=
   ite_eq_right (not_lt.2 h)
 
+/-- In the disc `D(a, ρ)`, `-discPot a ρ` is at most twice the logarithm of `ρ / |z - a|`. -/
 theorem neg_discPot_le (h : ‖z - a‖ < ρ) :
     -discPot a ρ z ≤ 2 * Real.log (ρ / ‖z - a‖) := by
   have hρ : 0 < ρ := (norm_nonneg _).trans_lt h
@@ -245,6 +220,7 @@ section linePot
 
 variable {a z : ℂ}
 
+/-- The second expression of `lineDen`: `|z - a|² + 2 (Im a) y + 2 |Im a| √(1 + y²)`. -/
 theorem lineDen_eq (a z : ℂ) :
     lineDen a z = ‖z - a‖ ^ 2 + 2 * a.im * z.im + 2 * |a.im| * √(1 + z.im ^ 2) := by
   have hs := Real.sq_sqrt (show 0 ≤ 1 + z.im ^ 2 by positivity)
@@ -254,6 +230,7 @@ theorem lineDen_eq (a z : ℂ) :
 private theorem abs_le_sqrt_one_add_sq (y : ℝ) : |y| ≤ √(1 + y ^ 2) :=
   Real.abs_le_sqrt (by linarith)
 
+/-- The denominator is at least `|z - a|²`. -/
 theorem norm_sub_sq_le_lineDen (a z : ℂ) : ‖z - a‖ ^ 2 ≤ lineDen a z := by
   have h1 : -(a.im * z.im) ≤ |a.im| * √(1 + z.im ^ 2) :=
     (neg_le_abs _).trans <| (abs_mul _ _).le.trans <|
@@ -270,6 +247,7 @@ theorem le_lineDen (a z : ℂ) : (z.re - a.re) ^ 2 + (|z.im| + |a.im|) ^ 2 ≤ l
   rw [lineDen]
   nlinarith [sq_abs z.im]
 
+/-- The denominator is positive in the whole plane if the pole is not real. -/
 theorem lineDen_pos (ha : a.im ≠ 0) (z : ℂ) : 0 < lineDen a z := by
   refine lt_of_lt_of_le ?_ (le_lineDen a z)
   have : 0 < |z.im| + |a.im| := by
@@ -288,9 +266,14 @@ private theorem contDiffAt_log_normSq_sub (hz : z ≠ a) :
     ContDiffAt ℝ 2 (fun w ↦ Real.log (‖w - a‖ ^ 2)) z :=
   ((contDiffAt_id.sub contDiffAt_const).norm_sq ℝ).log (normSq_sub_pos hz).ne'
 
+/-- `linePot` is of class `C²` off its pole. -/
 theorem contDiffOn_linePot (a : ℂ) : ContDiffOn ℝ 2 (linePot a) {a}ᶜ := fun _ hz ↦
   ((contDiffAt_log_normSq_sub hz).sub
     ((contDiff_lineDen a).contDiffAt.log (lineDen_pos_of_ne hz).ne')).contDiffWithinAt
+
+/-- `linePot` is of class `C²` at each point different from its pole. -/
+theorem contDiffAt_linePot (hz : z ≠ a) : ContDiffAt ℝ 2 (linePot a) z :=
+  (contDiffOn_linePot a).contDiffAt (isOpen_compl_singleton.mem_nhds hz)
 
 private theorem laplacian_log_lineDen (hz : z ≠ a) :
     Δ (fun w ↦ Real.log (lineDen a w)) z =
@@ -305,12 +288,8 @@ private theorem laplacian_log_lineDen (hz : z ≠ a) :
   have hSz : lineDen a z = S z.re z.im := rfl
   have hSpos : 0 < S z.re z.im := hSz ▸ hD
   have hs : ∀ t : ℝ, 0 < √(1 + t ^ 2) := fun t ↦ Real.sqrt_pos.2 (by positivity)
-  have hsqrt : ∀ t : ℝ, HasDerivAt (fun y : ℝ ↦ √(1 + y ^ 2)) (t / √(1 + t ^ 2)) t := fun t ↦ by
-    have h := ((hasDerivAt_pow 2 t).const_add 1).sqrt (show 1 + t ^ 2 ≠ 0 by positivity)
-    refine h.congr_deriv ?_
-    have := hs t
-    field_simp
-    ring
+  have hsqrt : ∀ t : ℝ, HasDerivAt (fun y : ℝ ↦ √(1 + y ^ 2)) (t / √(1 + t ^ 2)) t := fun t ↦
+    hasDerivAt_sqrt_const_add_sq (by positivity)
   have hx : ∀ t, HasDerivAt (fun x ↦ S x z.im) (2 * (t - a.re)) t := fun t ↦ by
     have h := (((hasDerivAt_id t).sub_const a.re).fun_pow 2).add_const
       ((√(1 + z.im ^ 2) + η) ^ 2)
@@ -325,12 +304,11 @@ private theorem laplacian_log_lineDen (hz : z ≠ a) :
       (2 + 2 * η / √(1 + z.im ^ 2) ^ 3) z.im := by
     have h0 := (hs z.im).ne'
     have h := (((hsqrt z.im).add_const η).const_mul 2).mul
-      ((hasDerivAt_id z.im).div (hsqrt z.im) h0)
+      (hasDerivAt_div_sqrt_const_add_sq (x := z.im) (show 0 < 1 + z.im ^ 2 by positivity))
     refine h.congr_deriv ?_
     have h2 := Real.sq_sqrt (show 0 ≤ 1 + z.im ^ 2 by positivity)
-    simp only [id_eq, Pi.div_apply]
     field_simp
-    linear_combination η * h2
+    linear_combination -√(1 + z.im ^ 2) * h2
   have main : ∀ (g g' : ℝ → ℝ) (g'' t₀ : ℝ), 0 < g t₀ → (∀ t, HasDerivAt g (g' t) t) →
       HasDerivAt g' g'' t₀ →
       (∀ᶠ t in 𝓝 t₀, HasDerivAt (fun x ↦ Real.log (g x)) (g' t / g t) t) ∧
@@ -357,15 +335,14 @@ private theorem laplacian_log_lineDen (hz : z ≠ a) :
   rw [show z.im ^ 2 = s ^ 2 - 1 from hy2, key]
   ring
 
+/-- The Laplacian of `linePot` off its pole: minus the Laplacian of `log (lineDen a z)`. -/
 theorem laplacian_linePot (hz : z ≠ a) :
     Δ (linePot a) z = -(2 * |a.im| / (√(1 + z.im ^ 2) ^ 3 * lineDen a z) +
       8 * |a.im| / (√(1 + z.im ^ 2) * lineDen a z ^ 2) +
       4 * |a.im| ^ 2 / (√(1 + z.im ^ 2) ^ 2 * lineDen a z ^ 2)) := by
-  have h1 : ContDiffAt ℝ 2 (linePot a) z :=
-    (contDiffOn_linePot a).contDiffAt (isOpen_compl_singleton.mem_nhds hz)
   have h2 : ContDiffAt ℝ 2 (fun w ↦ Real.log (lineDen a w)) z :=
     (contDiff_lineDen a).contDiffAt.log (lineDen_pos_of_ne hz).ne'
-  have h := h1.laplacian_add h2
+  have h := (contDiffAt_linePot hz).laplacian_add h2
   have e : linePot a + (fun w ↦ Real.log (lineDen a w)) = fun w ↦ Real.log (‖w - a‖ ^ 2) := by
     funext w
     simp [linePot]
@@ -433,9 +410,11 @@ theorem neg_laplacian_linePot_le {η : ℝ} (hη : 0 < η) (hη1 : η ≤ 1) (ha
     _ = (2 + 8 / η ^ 2 + 4 / η) * P * (1 / s ^ 3) := by ring
     _ ≤ 14 / η ^ 2 * P * (1 / s ^ 3) := by gcongr
 
+/-- `linePot` is nonpositive off its pole. -/
 theorem linePot_nonpos (hz : z ≠ a) : linePot a z ≤ 0 :=
   sub_nonpos.2 (Real.log_le_log (normSq_sub_pos hz) (norm_sub_sq_le_lineDen a z))
 
+/-- An upper bound of `-linePot a z` in terms of `|Im a|`, `√(1 + y²)` and `|z - a|`. -/
 theorem neg_linePot_le (hz : z ≠ a) :
     -linePot a z ≤ Real.log (1 + 4 * |a.im| * √(1 + z.im ^ 2) / ‖z - a‖ ^ 2) := by
   have hn := normSq_sub_pos hz

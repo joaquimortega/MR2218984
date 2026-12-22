@@ -13,12 +13,26 @@ import TauCeti.Analysis.Complex.JensenFormula
 
 /-!
 # M15 — Sufficiency
+
+Conditions (i) and (ii) of Theorem 1 imply that `X` is `A_p`-interpolating
+(`isInterpolating_of_conditionI_of_conditionII`). For a finite subset `F` of `Λ` the smooth
+interpolating function `G` of M14 is corrected to `G - U`, where `∂̄U = ∂̄G` is solved with the
+weight `Φ + 2 log (1 + |z|²)` and `Φ` is the total weight of M12. The singularities of `Φ` force `U`
+to vanish at `F` to the right order, and the bounds do not depend on `F`, so that a normal family
+argument gives the interpolation on the whole of `Λ`.
+
+## Implementation notes
+
+In the proofs `H = G - U` is the unknown: it is holomorphic off `F`, and `∫ |G - H|² e^{-ψ} < ∞`
+is all that is used of `U`. That `H` extends to an entire function with the right Taylor polynomials
+at `F` is deduced from a removable singularity theorem for weighted `L²`
+(`exists_extension_of_lintegral_lt_top`).
 -/
 
 public noncomputable section
 
-open Complex Set MeasureTheory Metric Filter Laplacian
-open scoped ENNReal Topology ComplexConjugate
+open Set MeasureTheory Metric Filter Laplacian
+open scoped ENNReal Topology
 
 namespace MOO
 
@@ -53,12 +67,48 @@ theorem norm_sq_le_lintegral_ball {f : ℂ → ℂ} (hf : Differentiable ℂ f) 
         rw [← ENNReal.ofReal_mul (by positivity)]; congr 1; field_simp
     _ ≤ _ := by gcongr
 
+/-- The mean-value estimate for a function that is holomorphic in a punctured disc, with the weight
+`1 / |w - a|²`. -/
+private theorem pi_mul_norm_sq_le_lintegral_div {U : ℂ → ℂ} {a z : ℂ} {r : ℝ}
+    (hU : DifferentiableOn ℂ U (ball a r \ {a})) (h0 : 0 < ‖z - a‖) (hz : ‖z - a‖ < r / 2) :
+    ENNReal.ofReal (Real.pi * (‖z - a‖ / 2) ^ 2 * ‖U z‖ ^ 2) ≤
+      ENNReal.ofReal ((3 * ‖z - a‖ / 2) ^ 2) *
+        ∫⁻ w in ball a (2 * ‖z - a‖), ENNReal.ofReal (‖U w‖ ^ 2 / ‖w - a‖ ^ 2) := by
+  set t := ‖z - a‖
+  have hdist : ∀ w ∈ closedBall z (t / 2), t / 2 ≤ ‖w - a‖ ∧ ‖w - a‖ ≤ 3 * t / 2 := by
+    intro w hw
+    rw [mem_closedBall, dist_eq_norm] at hw
+    have h1 := norm_sub_le_norm_sub_add_norm_sub z w a
+    have h2 := norm_sub_le_norm_sub_add_norm_sub w z a
+    rw [norm_sub_rev z w] at h1
+    exact ⟨by linarith, by linarith⟩
+  have han : AnalyticOnNhd ℂ U (closedBall z (t / 2)) := by
+    refine (hU.analyticOnNhd (isOpen_ball.sdiff isClosed_singleton)).mono fun w hw ↦ ?_
+    have h := hdist w hw
+    refine ⟨by rw [mem_ball, dist_eq_norm]; linarith, fun h0 ↦ ?_⟩
+    rw [mem_singleton_iff] at h0
+    rw [h0, sub_self, norm_zero] at h
+    linarith [h.1]
+  refine (pi_mul_norm_sq_le (by positivity) han).trans ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine (setLIntegral_mono' measurableSet_ball fun w hw ↦ ?_).trans
+    (lintegral_mono_set fun w hw ↦ ?_)
+  · have h := hdist w (ball_subset_closedBall hw)
+    have h0 : 0 < ‖w - a‖ := lt_of_lt_of_le (by positivity) h.1
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    apply ENNReal.ofReal_le_ofReal
+    calc ‖U w‖ ^ 2 = ‖w - a‖ ^ 2 * (‖U w‖ ^ 2 / ‖w - a‖ ^ 2) := by field_simp
+      _ ≤ _ := by gcongr; exact h.2
+  · have h := hdist w (ball_subset_closedBall hw)
+    rw [mem_ball, dist_eq_norm]
+    linarith
+
 /-- A holomorphic `U` in a punctured disc with `∫ |U|² / |z - a|² < ∞` tends to `0` at `a`. -/
 private theorem tendsto_zero_of_lintegral_div_lt_top {U : ℂ → ℂ} {a : ℂ} {r : ℝ} (hr : 0 < r)
     (hU : DifferentiableOn ℂ U (ball a r \ {a}))
     (hI : ∫⁻ z in ball a r, ENNReal.ofReal (‖U z‖ ^ 2 / ‖z - a‖ ^ 2) < ∞) :
     Tendsto U (𝓝[≠] a) (𝓝 0) := by
-  set g : ℂ → ℝ≥0∞ := fun w ↦ ENNReal.ofReal (‖U w‖ ^ 2 / ‖w - a‖ ^ 2) with hg
+  set g : ℂ → ℝ≥0∞ := fun w ↦ ENNReal.ofReal (‖U w‖ ^ 2 / ‖w - a‖ ^ 2)
   have hvol : Tendsto (fun t : ℝ ↦ volume (ball a (2 * t))) (𝓝[>] 0) (𝓝 0) := by
     simp only [Complex.volume_ball]
     have h : Tendsto (fun t : ℝ ↦ ENNReal.ofReal (2 * t)) (𝓝[>] 0) (𝓝 0) := by
@@ -83,44 +133,16 @@ private theorem tendsto_zero_of_lintegral_div_lt_top {U : ℂ → ℂ} {a : ℂ}
     have hsmall : ∀ᶠ z in 𝓝[≠] a, ‖z - a‖ < r / 2 :=
       (hn.mono_right nhdsWithin_le_nhds).eventually (gt_mem_nhds (by positivity))
     filter_upwards [hsmall, hn.eventually self_mem_nhdsWithin] with z hz (ht : 0 < ‖z - a‖)
-    set t := ‖z - a‖
-    have hdist : ∀ w ∈ closedBall z (t / 2), t / 2 ≤ ‖w - a‖ ∧ ‖w - a‖ ≤ 3 * t / 2 := by
-      intro w hw
-      rw [mem_closedBall, dist_eq_norm] at hw
-      have h1 := norm_sub_le_norm_sub_add_norm_sub z w a
-      have h2 := norm_sub_le_norm_sub_add_norm_sub w z a
-      rw [norm_sub_rev z w] at h1
-      exact ⟨by linarith, by linarith⟩
-    have han : AnalyticOnNhd ℂ U (closedBall z (t / 2)) := by
-      refine (hU.analyticOnNhd (isOpen_ball.sdiff isClosed_singleton)).mono fun w hw ↦ ?_
-      have h := hdist w hw
-      refine ⟨by rw [mem_ball, dist_eq_norm]; linarith, fun h0 ↦ ?_⟩
-      rw [mem_singleton_iff] at h0
-      rw [h0, sub_self, norm_zero] at h
-      linarith [h.1]
-    have hsub : ball a (2 * t) ⊆ ball a r := ball_subset_ball (by linarith)
+    have hsub : ball a (2 * ‖z - a‖) ⊆ ball a r := ball_subset_ball (by linarith)
     rw [Measure.restrict_restrict_of_subset hsub]
-    have hfin : ∫⁻ w in ball a (2 * t), g w ≠ ∞ := ((lintegral_mono_set hsub).trans_lt hI).ne
-    have hle : ENNReal.ofReal (Real.pi * (t / 2) ^ 2 * ‖U z‖ ^ 2) ≤
-        ENNReal.ofReal ((3 * t / 2) ^ 2) * ∫⁻ w in ball a (2 * t), g w := by
-      refine (pi_mul_norm_sq_le (by positivity) han).trans ?_
-      rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-      refine (setLIntegral_mono' measurableSet_ball fun w hw ↦ ?_).trans
-        (lintegral_mono_set fun w hw ↦ ?_)
-      · have h := hdist w (ball_subset_closedBall hw)
-        have h0 : 0 < ‖w - a‖ := lt_of_lt_of_le (by positivity) h.1
-        rw [hg, ← ENNReal.ofReal_mul (by positivity)]
-        apply ENNReal.ofReal_le_ofReal
-        calc ‖U w‖ ^ 2 = ‖w - a‖ ^ 2 * (‖U w‖ ^ 2 / ‖w - a‖ ^ 2) := by field_simp
-          _ ≤ _ := by gcongr; exact h.2
-      · have h := hdist w (ball_subset_closedBall hw)
-        rw [mem_ball, dist_eq_norm]
-        linarith
-    have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) hle
+    have hfin : ∫⁻ w in ball a (2 * ‖z - a‖), g w ≠ ∞ :=
+      ((lintegral_mono_set hsub).trans_lt hI).ne
+    have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin)
+      (pi_mul_norm_sq_le_lintegral_div hU ht hz)
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
       ENNReal.toReal_ofReal (by positivity)] at h
     rw [div_mul_eq_mul_div, le_div_iff₀ Real.pi_pos]
-    refine le_of_mul_le_mul_left ?_ (show 0 < t ^ 2 / 4 by positivity)
+    refine le_of_mul_le_mul_left ?_ (show 0 < ‖z - a‖ ^ 2 / 4 by positivity)
     linear_combination h
   rw [tendsto_zero_iff_norm_tendsto_zero]
   have := hsq.sqrt
@@ -221,7 +243,7 @@ private theorem exists_smooth_step (hω : IsBeurlingWeight ω) (d : LocalData ω
     refine pow_le_pow_left₀ (norm_nonneg _) (h.trans ?_) 2
     have hδ := d.δ_pos a
     have hm : (1 : ℝ) ≤ X.mult a := by
-      exact_mod_cast Nat.one_le_iff_ne_zero.2 ((X.mem_support).1 (hF ha))
+      exact_mod_cast X.mult_pos (hF ha)
     have hlog : 0 ≤ Real.log (1 / d.δ a) :=
       Real.log_nonneg ((one_le_div hδ).2 (by linarith [d.δ_le a]))
     have hinv : 1 / d.δ a ≤ Real.exp (d.C * bigWeight ω a) := by
@@ -506,7 +528,7 @@ theorem exists_interpolant_finset (hω : IsBeurlingWeight ω) (d : LocalData ω 
       exact mul_le_mul_of_nonneg_right (by linarith) (hq0 z).le
     linarith [hlog z]
   obtain ⟨H, hH, hHI⟩ := exists_holomorphic_step hΦ hΔ hG hd
-  have hm : ∀ a ∈ F, X.mult a ≠ 0 := fun a ha ↦ (X.mem_support).1 (hF ha)
+  have hm : ∀ a ∈ F, X.mult a ≠ 0 := fun a ha ↦ (X.mult_pos (hF ha)).ne'
   obtain ⟨f, hf, hfH, hfv⟩ := exists_entire_step (m := X.mult) (v := v) hm hH fun a ha ↦ by
     obtain ⟨c, hc⟩ := hΦsing a ha
     have hℓ : Continuous fun z : ℂ ↦ 2 * Real.log (1 + ‖z‖ ^ 2) :=

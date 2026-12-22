@@ -5,9 +5,10 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import BeurlingInterpolation.TotalWeight
 public import BeurlingInterpolation.Sufficiency
 public import BeurlingInterpolation.Carleson
+import BeurlingInterpolation.Schwarz
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # M18 — Complements: the algebra `A_p`, Remark 6, Claim 11
@@ -17,25 +18,27 @@ Statements of the paper that are not needed for Theorem 1 with the present proof
 
 public noncomputable section
 
-open Complex Set MeasureTheory Metric Filter
-open scoped ENNReal Topology ComplexConjugate
+open Complex Set MeasureTheory Metric
+open scoped ENNReal ComplexConjugate
 
 namespace MOO
 
 variable {ω : ℝ → ℝ} {p : ℂ → ℝ} {X : Variety} {f : ℂ → ℂ}
 
-/-- `|z - b̄|² = |z - b|² + 4 (Im z) (Im b)`. -/
-private theorem sq_norm_sub_conj (z b : ℂ) :
-    ‖z - conj b‖ ^ 2 = ‖z - b‖ ^ 2 + 4 * z.im * b.im := by
-  simp only [Complex.sq_norm, normSq_apply, sub_re, sub_im, conj_re, conj_im]
-  ring
-
-private theorem norm_sub_le_norm_sub_conj {z b : ℂ} (hz : 0 ≤ z.im) (hb : 0 ≤ b.im) :
-    ‖z - b‖ ≤ ‖z - conj b‖ := by
-  refine le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _) ?_
-  rw [sq_norm_sub_conj]
-  have := mul_nonneg hz hb
+private theorem norm_sub_lt_norm_sub_conj {z b : ℂ} (hz : 0 < z.im) (hb : 0 < b.im) :
+    ‖z - b‖ < ‖z - conj b‖ := by
+  refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
+  rw [norm_sub_conj_sq]
+  have := mul_pos hz hb
   linarith
+
+/-- A finite product of powers of positive numbers as an exponential. -/
+private theorem prod_pow_eq_exp_sum {F : Finset ℂ} {ρ : ℂ → ℝ} (m : ℂ → ℕ)
+    (h : ∀ b ∈ F, 0 < ρ b) :
+    ∏ b ∈ F, ρ b ^ m b = Real.exp (∑ b ∈ F, m b * Real.log (ρ b)) := by
+  rw [Real.exp_sum]
+  refine Finset.prod_congr rfl fun b hb ↦ ?_
+  rw [Real.exp_natCast_mul, Real.exp_log (h b hb)]
 
 /-- Beurling weights satisfy (a) and (b), p. 3460. -/
 theorem IsBeurlingWeight.isWeight (hω : IsBeurlingWeight ω) : IsWeight (weight ω) := by
@@ -187,6 +190,28 @@ theorem memA_iff_exists_lintegral_lt_top (hp : IsWeight p) (hf : Differentiable 
     rw [← Real.exp_add, Real.exp_le_exp, hx]
     linarith
 
+private theorem countable_support (X : Variety) : X.support.Countable := by
+  have h : X.support = ⋃ n : ℕ, X.support ∩ closedBall 0 n := by
+    rw [← inter_iUnion, iUnion_closedBall_nat, inter_univ]
+  rw [h]
+  exact countable_iUnion fun n ↦ (X.finite_inter_closedBall n).countable
+
+/-- A sum over the points with a property, as a sum over the support of the variety. -/
+private theorem tsum_subtype_eq_tsum_support (X : Variety) (P : ℂ → Prop) {g : ℂ → ℝ≥0∞}
+    (hg : ∀ a, X.mult a = 0 → g a = 0) :
+    ∑' a : {a : ℂ // P a}, g a = ∑' a : X.support, {a | P a}.indicator g a := by
+  refine (tsum_subtype {a | P a} g).trans (tsum_subtype_eq_of_support_subset ?_).symm
+  exact fun a ha hm ↦ ha (indicator_apply_eq_zero.2 fun _ ↦ hg a hm)
+
+private theorem lintegral_Ioo_inv {ρ : ℝ} (h0 : 0 < ρ) (h1 : ρ < 1) :
+    ∫⁻ t in Ioo ρ 1, ENNReal.ofReal t⁻¹ = ENNReal.ofReal (Real.log ρ⁻¹) := by
+  have hi : IntegrableOn (fun t : ℝ ↦ t⁻¹) (Icc ρ 1) :=
+    (continuousOn_inv₀.mono fun t (ht : t ∈ Icc ρ 1) ↦ (h0.trans_le ht.1).ne').integrableOn_Icc
+  rw [← ofReal_integral_eq_lintegral_ofReal (hi.mono_set Ioo_subset_Icc_self)
+    (ae_restrict_of_forall_mem measurableSet_Ioo fun t ht ↦ inv_nonneg.2 (h0.trans ht.1).le),
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le h1.le,
+    integral_inv_of_pos h0 one_pos, one_div]
+
 /-- **Remark 6**, p. 3463: `∑_λ m_λ log |(z - λ) / (z - λ̄)|⁻¹ = ∫₀¹ n_ℍ(z, t) / t dt`, where
 `n_ℍ(z, t)` is the number of points of `Λ ∩ ℍ` in the pseudohyperbolic disc
 `|(z - ζ) / (z - ζ̄)| < t`. -/
@@ -196,20 +221,8 @@ theorem remark6 (X : Variety) {z : ℂ} (hz : 0 < z.im) (hzX : z ∉ X.support) 
       ∫⁻ t in Ioo (0 : ℝ) 1,
         (∑' a : {a : ℂ // 0 < a.im ∧ ‖z - a‖ / ‖z - conj a‖ < t}, (X.mult a : ℝ≥0∞)) /
           ENNReal.ofReal t := by
-  have hcount : Countable X.support := by
-    have h : X.support = ⋃ n : ℕ, X.support ∩ closedBall 0 n := by
-      rw [← inter_iUnion, iUnion_closedBall_nat, inter_univ]
-    have : X.support.Countable := by
-      rw [h]
-      exact countable_iUnion fun n ↦ (X.finite_inter_closedBall n).countable
-    exact this.to_subtype
-  have hrestrict : ∀ (P : ℂ → Prop) (g : ℂ → ℝ≥0∞), (∀ a, X.mult a = 0 → g a = 0) →
-      ∑' a : {a : ℂ // P a}, g a = ∑' a : X.support, {a | P a}.indicator g a := by
-    intro P g hg
-    refine (tsum_subtype {a | P a} g).trans (tsum_subtype_eq_of_support_subset ?_).symm
-    intro a ha hm
-    refine ha (indicator_apply_eq_zero.2 fun _ ↦ hg a hm)
-  rw [hrestrict (fun a ↦ 0 < a.im) (fun a ↦ ENNReal.ofReal
+  have := (countable_support X).to_subtype
+  rw [tsum_subtype_eq_tsum_support X (fun a ↦ 0 < a.im) (g := fun a ↦ ENNReal.ofReal
     (X.mult a * Real.log (‖z - a‖ / ‖z - conj a‖)⁻¹)) fun a ha ↦ by simp [ha]]
   have hR : ∀ t : ℝ,
       (∑' a : {a : ℂ // 0 < a.im ∧ ‖z - a‖ / ‖z - conj a‖ < t}, (X.mult a : ℝ≥0∞)) /
@@ -217,8 +230,8 @@ theorem remark6 (X : Variety) {z : ℂ} (hz : 0 < z.im) (hzX : z ∉ X.support) 
         ∑' a : X.support, {a : ℂ | 0 < a.im ∧ ‖z - a‖ / ‖z - conj a‖ < t}.indicator
           (fun a ↦ (X.mult a : ℝ≥0∞)) a / ENNReal.ofReal t := by
     intro t
-    rw [hrestrict (fun a ↦ 0 < a.im ∧ ‖z - a‖ / ‖z - conj a‖ < t) (fun a ↦ (X.mult a : ℝ≥0∞))
-      fun a ha ↦ by simp [ha]]
+    rw [tsum_subtype_eq_tsum_support X (fun a ↦ 0 < a.im ∧ ‖z - a‖ / ‖z - conj a‖ < t)
+      (g := fun a ↦ (X.mult a : ℝ≥0∞)) fun a ha ↦ by simp [ha]]
     simp only [div_eq_mul_inv]
     rw [ENNReal.tsum_mul_right]
   simp only [hR]
@@ -238,11 +251,7 @@ theorem remark6 (X : Variety) {z : ℂ} (hz : 0 < z.im) (hzX : z ∉ X.support) 
   set ρ := ‖z - a‖ / ‖z - conj a‖
   have hza : z ≠ a := fun h ↦ hzX (h ▸ ha)
   have hnum : 0 < ‖z - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hza)
-  have hlt : ‖z - a‖ < ‖z - conj a‖ := by
-    refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
-    rw [sq_norm_sub_conj]
-    have := mul_pos hz him
-    linarith
+  have hlt := norm_sub_lt_norm_sub_conj hz him
   have hρ0 : 0 < ρ := div_pos hnum (hnum.trans hlt)
   have hρ1 : ρ < 1 := (div_lt_one (hnum.trans hlt)).2 hlt
   have hfun : (fun t : ℝ ↦ {a : ℂ | 0 < a.im ∧ ‖z - a‖ / ‖z - conj a‖ < t}.indicator
@@ -256,20 +265,12 @@ theorem remark6 (X : Variety) {z : ℂ} (hz : 0 < z.im) (hzX : z ∉ X.support) 
     · rw [indicator_of_notMem (show a ∉ {a : ℂ | 0 < a.im ∧ ‖z - a‖ / ‖z - conj a‖ < t} from
         fun h : 0 < a.im ∧ ρ < t ↦ ht h.2),
         indicator_of_notMem (show t ∉ Ioi ρ from ht), ENNReal.zero_div]
-  have hint : ∫⁻ t in Ioo ρ 1, ENNReal.ofReal t⁻¹ = ENNReal.ofReal (Real.log ρ⁻¹) := by
-    have hi : IntegrableOn (fun t : ℝ ↦ t⁻¹) (Icc ρ 1) :=
-      (continuousOn_inv₀.mono fun t (ht : t ∈ Icc ρ 1) ↦ (hρ0.trans_le ht.1).ne').integrableOn_Icc
-    rw [← ofReal_integral_eq_lintegral_ofReal (hi.mono_set Ioo_subset_Icc_self)
-      (ae_restrict_of_forall_mem measurableSet_Ioo fun t ht ↦
-        inv_nonneg.2 (hρ0.trans ht.1).le),
-      ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hρ1.le,
-      integral_inv_of_pos hρ0 one_pos, one_div]
   have hIoo : Ioi ρ ∩ Ioo 0 1 = Ioo ρ 1 := by
     ext t
     exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, hρ0.trans h.1, h.2⟩⟩
   rw [indicator_of_mem (show a ∈ {a : ℂ | 0 < a.im} from him), hfun,
     lintegral_indicator measurableSet_Ioi, Measure.restrict_restrict measurableSet_Ioi, hIoo,
-    lintegral_const_mul' _ _ (ENNReal.natCast_ne_top _), hint,
+    lintegral_const_mul' _ _ (ENNReal.natCast_ne_top _), lintegral_Ioo_inv hρ0 hρ1,
     ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
 
 /-- **Remark 6**, p. 3463: the inequality of Proposition 5 as a lower bound of the Blaschke product
@@ -285,7 +286,8 @@ theorem exists_le_blaschke_prod (hω : IsBeurlingWeight ω) (hX : IsInterpolatin
     intro b hb
     obtain ⟨-, hbim, hne⟩ := hF b hb
     have hnum : 0 < ‖a - b‖ := norm_pos_iff.2 (sub_ne_zero.2 hne.symm)
-    have hle := norm_sub_le_norm_sub_conj him.le hbim.le
+    have hle : ‖a - b‖ ≤ ‖a - conj b‖ := by
+      simpa only [dist_eq_norm] using TauCeti.dist_le_dist_conj_of_im_nonneg him.le hbim.le
     exact ⟨div_pos hnum (hnum.trans_le hle), (div_le_one (hnum.trans_le hle)).2 hle⟩
   set g : ℂ → ℝ := fun b ↦ X.mult b * Real.log (‖a - b‖ / ‖a - conj b‖)⁻¹ with hg
   have hg0 : ∀ b ∈ F, 0 ≤ g b := by
@@ -301,11 +303,8 @@ theorem exists_le_blaschke_prod (hω : IsBeurlingWeight ω) (hX : IsInterpolatin
       (p := fun b : ℂ ↦ 0 < b.im ∧ b ≠ a) fun b hb ↦ (hF b hb).2]
     exact sum_le_tsum _
   have hprod : ∏ b ∈ F, (‖a - b‖ / ‖a - conj b‖) ^ X.mult b = Real.exp (-∑ b ∈ F, g b) := by
-    rw [← Finset.sum_neg_distrib, Real.exp_sum]
-    refine Finset.prod_congr rfl fun b hb ↦ ?_
-    rw [hg]
-    simp only [Real.log_inv, mul_neg, neg_neg]
-    rw [Real.exp_natCast_mul, Real.exp_log (hratio b hb).1]
+    rw [prod_pow_eq_exp_sum _ fun b hb ↦ (hratio b hb).1, ← Finset.sum_neg_distrib]
+    simp only [hg, Real.log_inv, mul_neg, neg_neg]
   rw [hprod, Real.exp_le_exp, neg_mul]
   exact neg_le_neg hsum
 
@@ -332,11 +331,7 @@ theorem setOf_pseudohyperbolic_lt {z : ℂ} (hz : 0 < z.im) {t : ℝ} (h0 : 0 < 
     ring
   have hiff : ∀ ζ : ℂ, 0 < ζ.im → (‖z - ζ‖ / ‖z - conj ζ‖ < t ↔ ‖ζ - c‖ < r * z.im) := by
     intro ζ hζ
-    have hden : 0 < ‖z - conj ζ‖ := by
-      refine norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ ?_)
-      have := congrArg Complex.im h
-      rw [conj_im] at this
-      linarith
+    have hden : 0 < ‖z - conj ζ‖ := norm_pos_iff.2 (sub_conj_ne_zero hz hζ)
     rw [div_lt_iff₀ hden, ← pow_lt_pow_iff_left₀ (norm_nonneg _) (mul_nonneg h0.le hden.le)
       two_ne_zero, ← pow_lt_pow_iff_left₀ (norm_nonneg (ζ - c)) hR.le two_ne_zero, ← sub_neg,
       hkey, ← sub_neg (a := ‖ζ - c‖ ^ 2)]
@@ -402,12 +397,7 @@ theorem claim11 (hω : IsBeurlingWeight ω) (d : LocalData ω X) (hII : Conditio
     refine Finset.sum_le_sum fun b hb ↦ ?_
     rw [ite_eq_left (by rw [abs_of_pos (hbim b hb)]; exact (hF b hb).2), mul_left_comm]
     exact mul_le_mul_of_nonneg_left (hfacts b hb).2 (Nat.cast_nonneg _)
-  have hprod : ∏ b ∈ F, (‖z - b‖ / ‖z - conj b‖) ^ X.mult b =
-      Real.exp (∑ b ∈ F, X.mult b * Real.log (‖z - b‖ / ‖z - conj b‖)) := by
-    rw [Real.exp_sum]
-    refine Finset.prod_congr rfl fun b hb ↦ ?_
-    rw [Real.exp_natCast_mul, Real.exp_log (hfacts b hb).1]
-  rw [hprod, Real.exp_le_exp, neg_mul]
+  rw [prod_pow_eq_exp_sum _ fun b hb ↦ (hfacts b hb).1, Real.exp_le_exp, neg_mul]
   have h3 := mul_pos hK (bigWeight_pos ω z)
   linarith
 
