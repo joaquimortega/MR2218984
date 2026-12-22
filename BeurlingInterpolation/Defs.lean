@@ -59,13 +59,14 @@ structure IsBeurlingWeight (ω : ℝ → ℝ) : Prop where
 def weight (ω : ℝ → ℝ) (z : ℂ) : ℝ :=
   |z.im| + ω ‖z‖
 
-/-- The weights `p : ℂ → [0, ∞)` of p. 3460: `log (1 + |z|²) ≤ C p z` (a), and
-`p ζ ≤ C p z + D` if `|ζ - z| ≤ 1` (b). -/
+/-- The weights `p : ℂ → [0, ∞)` of p. 3460: `log (1 + |z|²) ≤ C p z + D` (a), and
+`p ζ ≤ C p z + D` if `|ζ - z| ≤ 1` (b). The paper has `D = 0` in (a); the constant makes no
+difference for `A_p`, and it includes all the Beurling weights as defined below. -/
 structure IsWeight (p : ℂ → ℝ) : Prop where
   measurable : Measurable p
   nonneg : ∀ z, 0 ≤ p z
   /-- Property (a). -/
-  exists_log_le : ∃ C : ℝ, 0 < C ∧ ∀ z : ℂ, Real.log (1 + ‖z‖ ^ 2) ≤ C * p z
+  exists_log_le : ∃ C D : ℝ, 0 < C ∧ 0 < D ∧ ∀ z : ℂ, Real.log (1 + ‖z‖ ^ 2) ≤ C * p z + D
   /-- Property (b). -/
   exists_le_of_near : ∃ C D : ℝ, 0 < C ∧ 0 < D ∧ ∀ z ζ : ℂ, ‖ζ - z‖ ≤ 1 → p ζ ≤ C * p z + D
 

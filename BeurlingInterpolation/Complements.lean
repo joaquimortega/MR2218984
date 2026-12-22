@@ -24,18 +24,9 @@ namespace MOO
 
 variable {ω : ℝ → ℝ} {p : ℂ → ℝ} {X : Variety} {f : ℂ → ℂ}
 
-/-- A Beurling weight with `ω` subadditive, as in the paper, satisfies (a) and (b), p. 3460. -/
-theorem IsBeurlingWeight.isWeight (hω : IsBeurlingWeight ω)
-    (hsub : ∀ s t : ℝ, 0 ≤ s → 0 ≤ t → ω (s + t) ≤ ω s + ω t) : IsWeight (weight ω) :=
+/-- Beurling weights satisfy (a) and (b), p. 3460. -/
+theorem IsBeurlingWeight.isWeight (hω : IsBeurlingWeight ω) : IsWeight (weight ω) :=
   sorry
-
-/-- The weight (1), `p z = |Im z| + log (1 + |z|²)`, satisfies (a) and (b), although
-`log (1 + t²)` is not subadditive. -/
-theorem isWeight_log_one_add_sq : IsWeight (weight fun t ↦ Real.log (1 + t ^ 2)) where
-  measurable := isBeurlingWeight_log_one_add_sq.continuous_weight.measurable
-  nonneg := isBeurlingWeight_log_one_add_sq.weight_nonneg
-  exists_log_le := ⟨1, one_pos, fun z ↦ by simp [weight]⟩
-  exists_le_of_near := isBeurlingWeight_log_one_add_sq.property_b
 
 /-- By (a), `A_p` contains the polynomials (p. 3460). -/
 theorem IsWeight.memA_polynomial (hp : IsWeight p) (P : Polynomial ℂ) :

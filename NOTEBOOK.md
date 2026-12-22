@@ -10,7 +10,7 @@ Notation: `Δ` is the usual Laplacian, so `Δ log|z| = 2πδ₀` and `Δ|Im z| =
 
 **A1. Convolution equations (p. 3459).** *Printed:* every solution of `μ⋆g = 0` is a limit of linear combinations of `e^{iλx}`, `λ` in the zero set of `μ̂`. *False* if `μ̂` has multiple zeros: for `μ = δ''` the equation is `g'' = 0`, the only zero is `0`, and `g(x) = x` is not a limit of constants. *Correction:* use the functions `x^k e^{iλx}`, `0 ≤ k < m_λ`.
 
-**A2. Subadditivity (p. 3461).** *Printed:* `ω` is subadditive, and `ω(t) = log(1+t²)` is an example. *False:* for `s = t = 1`, `log 5 > 2 log 2`. So the weight of `Ê'(ℝ)` would not be covered by Theorem 1. *Correction:* ask only `ω(s+t) ≤ ω(s) + ω(t) + D`. For `log(1+t²)` this holds with `D = log 2` (the best constant is `log(4/3)`), and the proofs need no more.
+**A2. Subadditivity (p. 3461).** *Printed:* `ω` is subadditive, and `ω(t) = log(1+t²)` is an example. *False:* for `s = t = 1`, `log 5 > 2 log 2`. So the weight of `Ê'(ℝ)` would not be covered by Theorem 1. *Correction:* ask only `ω(s+t) ≤ ω(s) + ω(t) + D`. For `log(1+t²)` this holds with `D = log 2` (the best constant is `log(4/3)`), and the proofs need no more. With this hypothesis `ω` may vanish near 0, so (a), p. 3460, must be read as `log(1+|z|²) ≤ Cp(z) + D`.
 
 **A3. Properties (e) and (f) (pp. 3461–3462).** *False* near the origin, where `p` vanishes. For `ω(t) = √t` and `z = x → 0⁺`, the point `ζ = x + c√x/2` is in `D(z, c p(z))` and `p(ζ) ≃ x^{1/4}`, much bigger than `p(z) = x^{1/2}`; and `z = 0` is in `D(ζ, εp(ζ))` for small real `ζ`, with `p(0) = 0 < p(ζ)`. *Correction:* write `1+p` instead of `p`. The constant of (f) still tends to 1.
 
@@ -39,7 +39,7 @@ The printed statement holds near the origin for some `ω` with another function 
 
 **A13. The radii `δ_λ` (p. 3466).** *Printed:* `δ_λ = δe^{-Cp(λ)}`. Lemma 7 gives `δe^{-Cp(λ)/m_λ}`, and this is necessary: the estimate `m_λ log(1/δ_λ) ≲ p(λ)`, used on p. 3468, fails with the printed radii if `m_λ` is unbounded.
 
-**A14. Supports (pp. 3467–3468).** The support of `𝒳(|z-λ|²/δ_λ²)` is the disc of radius `√2 δ_λ`, not contained in `D_λ`. The proof of Claim 9 uses `n(z,t) ≤ m_λ` for `t < 2δ_λ` and `|z-λ| ≤ 2δ_λ`, so it needs `|λ-λ'| ≥ 4δ_λ`; Lemma 7 gives `2δ_λ`. *Correction:* take for `δ_λ` half of the radii of Lemma 7.
+**A14. Supports (pp. 3467–3468).** The support of `𝒳(|z-λ|²/δ_λ²)` is the disc of radius `√2 δ_λ`, not contained in `D_λ`. The proof of Claim 9 uses `n(z,t) ≤ m_λ` for `t < 2δ_λ` and `|z-λ| ≤ 2δ_λ`, so it needs `|λ-λ'| ≥ 4δ_λ`; Lemma 7 gives `2δ_λ`. *Correction:* take for `δ_λ` half of the radii of Lemma 7. Besides, `δ` has to be so small that `2δ_λ ≤ εp(λ)`, so that `C_λ ⊂ D(λ,εp(λ))` in the estimate of `ψ_β - βp` (p. 3468).
 
 **A15. The exponent `β'` (p. 3468).** *Printed:* `∫|u|²e^{-β'p} ≲ ∫|u|²e^{-ψ_β}(1+|z|²)^{-2}` for any `β' > β`. This needs `e^{-(β'-β)p} ≲ (1+|z|²)^{-2}`, false for `ω(t) = log(1+t²)`, `β'-β = 1/2` and `z` real. *Correction:* `β'` big enough.
 
@@ -76,9 +76,9 @@ The printed statement holds near the origin for some `ω` with another function 
 - p. 3469: `ε, k > 0` should be `ε, K > 0`; "the necessary conditions imply" that `X₊` satisfies the Blaschke condition should be "condition (ii), with `x = 0`, implies".
 - p. 3470: `|g(0)|` should be `|g(λ)|`; the constants of Claim 11 do not depend on `λ`; Remark 6 has no part (b).
 - p. 3471: "condition (ii) in Theorem 1 we obtain" should be "condition (i)"; `δ` has two meanings.
-- [Ga81] is in the references, but it is not cited.
+- [Ga81] is in the references, but it is not cited in the printed paper.
 
-**B10. Hörmander's theorem and the mean of the logarithm (p. 3467).** The formula for the mean of `log|ζ|²` on a disc is obtained by integration in `r`, not "by parts". The number of the theorem quoted from [Ho94] (4.2.1) should be checked by the authors; the inequality, with the constant 2, is correct.
+**B10. Hörmander's theorem and the mean of the logarithm (p. 3467).** The formula for the mean of `log|ζ|²` on a disc is obtained by integration in `r`, not "by parts". The theorem quoted from [Ho94] should be 4.2.6, not 4.2.1: with `a = 2`, `a∫|u|²(1+|z|²)^{-a}e^{-φ} ≤ ∫|f|²(1+|z|²)^{2-a}e^{-φ}` is the inequality of the paper, with the constant 2. (The number is taken from papers that quote the theorem; the authors should check it in the book.)
 
 ## C. Clarifications
 
