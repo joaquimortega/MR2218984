@@ -6,3 +6,6 @@ The summand of `a` is `0` for `‖z-a‖² ≥ 2δ_a²`, hence off `D(a, 2δ_a)`
 * On `closedBall a (δ a)`: `χ = 1` for `a`, `0` for the others.
 * `‖G z‖ ≤ ‖P_a z‖ ≤ ∑‖v a l‖` since `‖z-a‖ ≤ 2δ_a ≤ 1/2`.
 * `dbar (χ(‖z-a‖²/δ²) P_a) = P_a χ'(s) (z-a)/δ²` (`dbar P_a = 0`, `dbar ‖z-a‖² = z-a`). It is `0` for `‖z-a‖ < δ_a` and for `‖z-a‖ ≥ 2δ_a`. Norm `≤ ∑‖v a l‖ · K₀ · 2δ_a/δ_a²`; `K = 2K₀ + 1`. If `‖z-a‖ = δ a` the bound also holds.
+
+## Implementation notes
+Uniqueness of the active summand is used with the open discs `‖z-a‖ < 2δ_a`, which contain every nonzero summand and every nonzero `∂̄` of a summand; no neighbourhood argument is needed.
