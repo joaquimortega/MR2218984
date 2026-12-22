@@ -8,3 +8,4 @@ Every point is `a + 2^n i` with `a` odd, `|a| < 2^n`, `n ≥ 1`; the pair `(n, a
   `intervalIntegral` of a function that is `≤ 6`, `integral_le…` when not integrable the integral is `0`).
 * **Condition (ii) fails** at `x = 0`. For `n ≥ n₁` all points of the row `n` satisfy `ω|λ| < 2^n`: `|λ| ≤ 2·2^n`, `ω(2·2^n) ≤ (1/4)·2·2^n + C < 2^n`. Each contributes `2^n/|λ|² ≥ 2^n/(2·4^n)`, so the row contributes `≥ 1/2`; the finite sums over the rows
   `n₁ ≤ n < n₁ + N` are `≥ N/2`: contradiction with `conditionII_iff`. For the row, use the injection `j ∈ Fin (2^n) ↦ 2j + 1 - 2^n`.
+* **exists_conditionI_not_conditionII**: `remark2` and `theorem1`.

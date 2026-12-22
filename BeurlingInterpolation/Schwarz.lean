@@ -6,6 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
+public import TauCeti.Analysis.Analytic.ExtractZeros
+public import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 
 /-!
 # M04 — Jensen-type inequalities from the Schwarz lemma
@@ -28,8 +30,21 @@ theorem exists_eq_sub_pow_mul {f : ℂ → ℂ} (hf : Differentiable ℂ f) (a :
     (h : ∀ l < k, iteratedDeriv l f a = 0) :
     ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ (∀ z, f z = (z - a) ^ k * g z) ∧
       g a = iteratedDeriv k f a / (k.factorial : ℂ) ∧
-      ∀ b, b ≠ a → analyticOrderAt g b = analyticOrderAt f b :=
-  sorry
+      ∀ b, b ≠ a → analyticOrderAt g b = analyticOrderAt f b := by
+  have hfa : AnalyticOnNhd ℂ f univ := hf.differentiableOn.analyticOnNhd isOpen_univ
+  obtain ⟨g, hg, hfg⟩ := hfa.exists_eq_prod_pow_smul {a} (fun _ ↦ k) (by
+    simpa using (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero (hfa a (mem_univ _))).2 h)
+  simp only [Finset.prod_singleton, smul_eq_mul] at hfg
+  refine ⟨g, fun z ↦ (hg z (mem_univ _)).differentiableAt, hfg, ?_, fun b hb ↦ ?_⟩
+  · have := TauCeti.inv_factorial_smul_iteratedDeriv_pow_sub_smul k 0 (a := a) (h := g)
+      (hg a (mem_univ _)).contDiffAt
+    simp only [smul_eq_mul, add_zero] at this
+    rw [show f = fun z ↦ (z - a) ^ k * g z from funext hfg, div_eq_inv_mul]
+    simpa using this.symm
+  · have hp : analyticOrderAt (fun z ↦ (z - a) ^ k) b = 0 :=
+      analyticOrderAt_eq_zero.2 (.inr (pow_ne_zero _ (sub_ne_zero.2 hb)))
+    rw [show f = (fun z ↦ (z - a) ^ k) * g from funext hfg,
+      analyticOrderAt_mul (by fun_prop) (hg b (mem_univ _)), hp, zero_add]
 
 /-- The Schwarz lemma with several zeros in the unit disc. -/
 theorem norm_apply_zero_le_mul_prod {g : ℂ → ℂ} {M : ℝ} {k : ℕ}

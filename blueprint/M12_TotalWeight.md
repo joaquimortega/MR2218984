@@ -1,5 +1,5 @@
 # M12 TotalWeight
-Constants: `K₁` of (e) with `c = 1`, `(ε₁, K₂)` of (f), `d.C`, `d.ε`; `C₂` from `conditionII_iff`; `η₀ ∈ (0,1]` with `|Im a| ≥ η₀` for all `a ∈ Λ` with `ω|a| < |Im a|` (`|Im a| > ω|a| ≥ 1` off a disc, finitely many points inside).
+Constants: `K₁` of (e) with `c = 1`, `(ε₁, K₂)` of (f), `d.C`, `d.ε`; `C₂` from `conditionII_iff`; `η₀ ∈ (0,1]` with `|Im a| ≥ η₀` for all `a ∈ Λ` with `ω|a| < |Im a|` (`IsBeurlingWeight.exists_le_abs_im`, M02).
 Off `F` all potentials are `C²` (`Im a ≠ 0` for line points, since `ω ≥ 0`), so `Δ` of the sum is the sum (`laplacian_finsetSum`, `ContDiffAt.laplacian_const_smul`).
 **exists_neg_laplacian_singularPart_le.** `ε₀ = min(ε₁, 1, d.ε/K, 1/K)`, `K = max K₁ K₂`.
 * Line points: `∑ m_a(-Δ linePot) ≤ (14/η₀²) (1/s³) ∑ m_a |Im a|/‖x-a‖² ≤ (14C₂/η₀²)/s³`.

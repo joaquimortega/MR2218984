@@ -1,13 +1,29 @@
 # M04 Schwarz
-* **exists_eq_sub_pow_mul**. Induction on `k` with `dslope`: if `F` is entire and `F a = 0`, then `F z = (z-a) · dslope F a z`, `dslope F a` is entire (`Differentiable.dslope` / `differentiableOn_dslope`).
-  Alternatively `g z = (z-a)^{-k} f z` off `a` with the Taylor series; or `AnalyticAt.analyticOrderAt` API: `natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero` gives `k ≤ order`, `natCast_le_analyticOrderAt` a local factor `g₀`;
-  glue: `g = f/(z-a)^k` off `a`, `g₀ a` at `a`; entire by `Complex.differentiableOn_update_limUnder…` or `DifferentiableAt` near `a` from `g₀`. Tau Ceti: grep `iteratedDeriv_dslope`, `ZeroMultiplicity`, `PrescribedZeros`.
-  Value at `a`: the `k`-th Taylor coefficient of `(z-a)^k g` (`iteratedDeriv` of a product with `(z-a)^k`; or via `HasFPowerSeriesAt` and `coeff_order`). Orders at `b ≠ a`: `analyticOrderAt_mul`, the order of `(z-a)^k` at `b` is 0.
-* **norm_apply_zero_le_mul_prod**. First `‖g z‖ ≤ M` on the disc: for `|z| < r < 1`, the maximum principle on `|z| ≤ r` gives `‖g‖ ≤ M r^{-k}`; `r → 1`. (`Complex.norm_le_of_forall_mem_frontier_norm_le`.) Then
-  induction on the total multiplicity (`Finset.induction` on `S`, inner induction on `m a`), with the one-zero step:
-  *if `g` is holomorphic in the disc, `‖g‖ ≤ M`, `g a = 0`, `0 < |a| < 1`, then `g = b_a h` with `b_a z = (z-a)/(1-ā z)`, `h` holomorphic, `‖h‖ ≤ M`*, `|b_a(0)| = |a|`, and the orders of `h` and `g` agree off `a`, while at `a` it drops by one.
-  The step: `h = dslope g a · (1-ā z)`; `|b_a| → 1` at the circle, so `‖h‖ ≤ M/min_{|z|=r}|b_a|` on `|z| ≤ r`, `r → 1`. The companion MR2036925 (`InterpolationConstant/HalfPlane.lean`, `Duality.lean`) and
-  MR1682065 (`Products/Blaschke.lean`) have this division for finite Blaschke products: copy with provenance. `M ≥ 0` follows from the hypothesis.
+* **exists_eq_sub_pow_mul**: proved in the scaffold (by referee rv1), with Tau Ceti's `AnalyticOnNhd.exists_eq_prod_pow_smul`.
+* **norm_apply_zero_le_mul_prod**, without induction: `AnalyticOnNhd.exists_eq_prod_pow_smul` (`TauCeti/Analysis/Analytic/ExtractZeros.lean`) with `U = ball 0 1`, `s = S`: `g z = ∏ (z-a)^{m a} · h z`. Put `H z = h z ∏ (1 - ā z)^{m a}`,
+  `b z = |z|^k ∏ (|z-a|/|1-ā z|)^{m a}`. Then `b z · ‖H z‖ = ‖z^k g z‖ ≤ M` in the disc, `b` is continuous on the closed disc and `b = 1` on the circle.
+  Given `θ < 1` there is `r < 1` with `b ≥ θ` on `|z| = r` (compactness of the closed disc: uniform continuity), so `‖H 0‖ ≤ M/θ` (`Complex.norm_le_of_forall_mem_frontier_norm_le` on `ball 0 r`); `θ → 1`: `‖H 0‖ ≤ M`.
+  Finally `‖g 0‖ = ∏ ‖a‖^{m a} ‖H 0‖`. This also covers `g ≡ 0` (order `⊤`) and `m a = 0`. The reduction to `‖H 0‖ ≤ M` in Lean (checked):
+```lean
+  obtain ⟨h, hh, hgh⟩ := (hg.analyticOnNhd isOpen_ball).exists_eq_prod_pow_smul S m hm
+  simp only [smul_eq_mul] at hgh
+  -- `H = h ∏ (1 - ā z)^m`
+  set H : ℂ → ℂ := fun z ↦ h z * ∏ a ∈ S, (1 - (starRingEnd ℂ) a * z) ^ m a with hH
+  have hHd : DifferentiableOn ℂ H (ball 0 1) := by
+    refine hh.differentiableOn.mul ?_
+    fun_prop
+  -- the function `B r = r^k ∏ |b_a|^m` on circles
+  have key : ‖H 0‖ ≤ M := by
+    -- continuity of `z ↦ ‖z‖^k ∏ (‖z-a‖/‖1-ā z‖)^m`, value 1 on the circle
+    let b : ℂ → ℝ := fun z ↦ ‖z‖ ^ k * ∏ a ∈ S, (‖z - a‖ / ‖1 - (starRingEnd ℂ) a * z‖) ^ m a
+    have hb1 : ∀ z ∈ sphere (0:ℂ) 1, b z = 1 := by
+      sorry
+    sorry
+  have h0 : g 0 = (∏ a ∈ S, (0 - a) ^ m a) * H 0 := by simp [hgh 0, hH]
+  rw [h0, norm_mul, norm_prod, mul_comm]
+  simp only [zero_sub, norm_pow, norm_neg]
+  exact mul_le_mul_of_nonneg_right key (by positivity)
+```
 * **jensen_disc**: `G w = ρ^k g(c + ρw)`; `w^k G(w) = (z-c)^k g z`; zeros `(a-c)/ρ`, orders preserved by the affine map (`analyticOrderAt_comp_of_deriv_ne_zero` or a local factorization).
   So `ρ^k ‖g c‖ ≤ e^M ∏ (‖a-c‖/ρ)^{m a}`; take logarithms (`g c ≠ 0`, `a ≠ c`).
 * **jensen_halfPlane**: Cayley map `φ w = (c - c̄ w)/(1-w)`, disc → half-plane, `φ 0 = c`, inverse `z ↦ (z-c)/(z-c̄)`; `φ w - c = 2iη w/(1-w)`, `η = Im c`.

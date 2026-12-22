@@ -5,6 +5,7 @@ split files. If a frozen statement is false, unprovable or has an unused hypothe
 No sorry left in what you report as done, no axiom, admit, native_decide, `maxHeartbeats` above 800000, no linter suppression
 (`set_option linter…`, `have _ := h`, `_h`): fix the code. Search Mathlib and `.lake/packages/TauCeti` first (grep); sibling projects
 (`/data/lean/papers-lean/MR1682065`, `MR1655834`, `MR2036925`, …; Apache-2.0, READ ONLY) may be copied with a provenance line.
+Before importing a Tau Ceti module check that `.lake/packages/TauCeti/.lake/build/lib/lean/TauCeti/….olean` exists (not all are compiled); otherwise copy the lemma with a provenance line.
 Record deviations in "Implementation notes" at the end of the module document; mistakes of the *paper* there too, tagged NOTEBOOK.
 Mechanics: work only in your own worktree and branch. Build single modules with `scripts/lbuild BeurlingInterpolation.Name`, or elaborate one scratch file with
 `scripts/lbuild --lean scratch/x.lean` (memory-capped, one build at a time for the whole project, so keep each run short: develop one lemma at a time in a small scratch file

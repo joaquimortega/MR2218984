@@ -1,7 +1,7 @@
 # M03 Separation (Lemma 7, Claim 9)
 Input: `C₀ ≥ 1` from `conditionI_iff_sum`: for `a ∈ Λ`, `S(a) := ∑_{w ∈ near a (q a), w≠a} m_w log(q a/‖w-a‖) ≤ C₀ q a` and `m_a log q a ≤ C₀ q a` (both summands are `≥ 0`).
 `K₁` = constant of (e) for `c = 1`: `‖z-w‖ ≤ q w ⇒ q z ≤ K₁ q w`. `(ε₁, K₂)` from (f): `‖z-w‖ ≤ ε₁ q w ⇒ q w ≤ K₂ q z`. Put `K = max K₁ K₂`.
-**Step 1, `m_a ≤ C₁ q a`.** If `q a ≥ 2`, `m_a log 2 ≤ C₀ q a`. The `a` with `q a < 2` are finitely many (`finite_weight_le`): take the maximum of their `m_a`.
+**Step 1, `m_a ≤ C₁ q a`**: `ConditionI.exists_mult_le` (M02).
 **Step 2, `n(a, q a/2) ≤ C₂ q a` for `a ∈ Λ`.** For `w ≠ a`, `‖w-a‖ ≤ q a/2`: `log(q a/‖w-a‖) ≥ log 2`. So the sum of these `m_w` is `≤ C₀ q a/log 2`; add `m_a`.
 **Step 3 (Lemma 7 (ii)), `n(z, ε q z) ≤ C₃ q z` for all `z`, if `ε ≤ 1` and `2εK ≤ 1/2`.** If `D(z, ε q z)` has no point of `Λ` it is `0`. Otherwise let `a` be one: `q z ≤ K q a`
 (symmetric use of (f) with `‖z-a‖ ≤ ε q z`, `ε ≤ ε₁`) and `closedBall z (ε q z) ⊆ closedBall a (2ε q z) ⊆ closedBall a (q a/2)`. By Step 2 `≤ C₂ q a ≤ C₂ K₁ q z` (`‖a-z‖ ≤ q z`).

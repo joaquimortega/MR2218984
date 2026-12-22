@@ -37,4 +37,12 @@ theorem remark2 (hω : IsBeurlingWeight ω) :
       ¬ ConditionII ω sectorVariety :=
   sorry
 
+/-- **Remark 2**, p. 3462, without reference to the explicit variety: for each Beurling weight there
+is a variety in the sector `|Re z| < Im z` that satisfies condition (i) but not condition (ii). In
+particular it is not `A_p`-interpolating. -/
+theorem exists_conditionI_not_conditionII (hω : IsBeurlingWeight ω) :
+    ∃ X : Variety, (∀ a ∈ X.support, |a.re| < a.im) ∧ ConditionI (weight ω) X ∧
+      ¬ ConditionII ω X ∧ ¬ IsInterpolating (weight ω) X :=
+  sorry
+
 end MOO
