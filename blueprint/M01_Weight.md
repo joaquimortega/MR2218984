@@ -15,8 +15,8 @@ Fix `D ≥ 0` with `ω(s+t) ≤ ω s + ω t + D` (replace `D` by `max D 0`).
 * **finite_weight_le**: `ω → ∞`, so `{p ≤ T}` lies in a disc `closedBall 0 R`; use `X.finite_inter_closedBall R`.
 * **const_mul**: each field; `D ↦ cD`, `C ↦ C/c`.
 * **property_b**: from the proof of `exists_bigWeight_le_add` (state the inequality for `p` as a private lemma: `p z ≤ p w + K(1+‖z-w‖)`). **property_e**: same lemma. 
-* **property_f**: `p ζ ≤ p z + K + Kε p ζ`. Choose `ε` with `Kε ≤ η/(4(1+η))` and `T` with `K ≤ (η/(4(1+η))) p ζ` for `‖ζ‖ ≥ T` (`p ζ ≥ ω‖ζ‖ → ∞`): `p ζ (1 - η/(2(1+η))) ≤ p z`, and
-  `1/(1 - η/(2(1+η))) ≤ 1+η`.
+* **property_f** (with `P = 1 + p`). From `p ζ ≤ p z + K(1+‖z-ζ‖)`: `P ζ ≤ P z + K + Kε P ζ`. Let `κ = η/(4(1+η))` and `T = K/κ`. *Case `P ζ ≥ T`*: if `Kε ≤ κ`, `P ζ (1 - 2κ) ≤ P z`, and `1/(1-2κ) = 2(1+η)/(2+η) ≤ 1+η`.
+  *Case `P ζ < T`*: `ω‖ζ‖ < T` bounds `‖ζ‖ ≤ R` (`tendsto_atTop`) and `|Im ζ| ≤ ‖ζ‖`; `p` is uniformly continuous on `closedBall 0 (R+1)`: there is `ε' ≤ 1` with `|p ζ - p z| ≤ η` if `‖z-ζ‖ ≤ ε'`. Take also `ε ≤ ε'/T`: `P ζ ≤ P z + η ≤ (1+η)P z` as `P z ≥ 1`.
 * **property_g**: by `exists_le_mul_add` with `η = 1/(4C)`: `ω(Cω x) ≤ ω x/4 + C'`. For `x` large `Cω x ≤ x/2` (again `o(x)`), so `y > 0`, and `C' + D ≤ ω x/4`. Then
   `ω y ≤ ω(x + Cω x) ≤ ω x + ω(Cω x) + D ≤ (3/2) ω x` and `ω x ≤ ω(y + |x-y|) ≤ ω y + ω x/2`.
 * **isBeurlingWeight_log_one_add_sq**: `1+(s+t)² ≤ 2(1+s²)(1+t²)`, `D = log 2`; (c): `1+t ≤ 1+t²` for `t ≥ 1`; (d): `log(1+t²) ≤ C √t`-type bound (e.g. `Real.log_le_rpow_div`,

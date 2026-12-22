@@ -5,9 +5,10 @@ Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, Tau Ceti `b1f62893` (`.lake/packages/Tau
 
 ## 1. Scope
 Main result: **Theorem 1**, unconditional, for all Beurling weights `p z = |Im z| + ω|z|`, and its case `Ê'(ℝ)`. Also: Theorem A for Beurling weights,
-Lemma 3, Theorem 4, Proposition 5, Lemmas 7 and 8, Claims 9 and 11, Remarks 2 and 6, the properties (a)–(g), the preliminaries on `A_p`.
+Lemma 3, Theorem 4, Proposition 5, Lemmas 7 and 8, Claims 9 and 11, Remarks 2 and 6, the properties (a), (b), (e), (f), (g) ((c), (d) are hypotheses; (e), (f) in the corrected form, with `max(1,p)` or `1+p`), the preliminaries on `A_p`.
 Not formalized: the Paley–Wiener–Schwartz theorem (the algebra `Ê'(ℝ)` is defined by its growth condition, as on p. 3459), the (LF) topology, Theorem A for general
-subharmonic weights [BrLi95], the gluing theorem of [Ou03], the multiplier lemma of [OrSe99] and Lemma 10 (steps of the paper's proof that our route avoids).
+subharmonic weights [BrLi95], the gluing theorem of [Ou03], the multiplier lemma of [OrSe99] and Lemma 10 (steps of the paper's proof that our route avoids); the statements on convolution equations (p. 3459); the background results of [BrLi95, Cor. 4.8], [EhMa74], [Sq83] and Leont'ev
+that are only quoted; `ω(x) = o(x/log x)` [Bj66, 1.2.8] (we use `ω(x) = o(x)`); the analogues of Proposition 5 for half-planes `{Im z > a}` (the lower half-plane follows with `reflect`); properties (i)–(iii) of `r` in the proof of Lemma 8 and (5).
 
 ## 2. Route, and where it differs from the paper
 **Notation.** `p = weight ω`, `q = bigWeight ω = max 1 p`, `m_λ = X.mult λ`, `Λ = X.support`, `Λ₁ = {λ : ω|λ| < |Im λ|}` ("line points"), `Λ₀` the rest.
@@ -41,7 +42,7 @@ subharmonic weights [BrLi95], the gluing theorem of [Ou03], the multiplier lemma
 | M15 | Sufficiency | (i)+(ii) ⇒ interpolating | M05, M12, M13, M14 |
 | M16 | Main | Theorem 1, Theorem A, `Ê'(ℝ)`, regions | M08, M15 |
 | M17 | Example | Remark 2 | M16 |
-| M18 | Complements | `A_p`, Remark 6, Claim 11 | M08, M12 |
+| M18 | Complements | `A_p`, Remark 6, Claim 11 | M08, M12, M15 |
 
 Every declaration of a scaffold file is stated with `sorry`; its proof is in `Mxx_*.md`. The statement in the Lean file is the binding one.
 Conventions: `GUIDE_impl.md`; files ≤ 1500 lines, lines ≤ 100 characters, declarations ≤ 100 lines.

@@ -10,5 +10,5 @@ Signs: `E ≤ 0` because `E' ≥ 0` and `E(1) = 0` (or `log s ≤ (s-1) - (s-1)�
   `4D - 4X² - 4y²(1+η/s)² = 4η²/s² + 8η/s` (use `s² = 1+y²`). So `Δ log D = 2η/(s³D) + 8η/(sD²) + 4η²/(s²D²)`.
 * `neg_laplacian_linePot_le` (here `η₀` is the `η` of the statement): `D ≥ X² + |Im a|² = ‖x-a‖²`, so `|Im a|/D ≤ P := |Im a|/‖x-a‖²`. `D ≥ (|y|+|Im a|)² ≥ η₀²(1+|y|)² ≥ η₀²s²`; `|Im a|/D ≤ 1/(|y|+|Im a|) ≤ 1/(η₀ s)`.
   Total `(2 + 8/η₀² + 4/η₀) P/s³ ≤ (14/η₀²) P/s³`.
-* `linePot_nonpos`: `‖z-a‖² ≤ D`: `2 Im a·y + 2ηs ≥ 0`. `neg_linePot_le`: `D ≤ ‖z-a‖² + 4ηs`. `linePot_le_log`: `D ≥ (Im a)²`.
+* `norm_sub_sq_le_lineDen`: `lineDen_eq`, `|Im a·y| ≤ ηs`. It gives `D > 0` for `z ≠ a`, also for real `a`, which is all that `contDiffOn_linePot`, `laplacian_linePot`, `linePot_nonpos`, `neg_linePot_le` need. `neg_linePot_le`: `D ≤ ‖z-a‖² + 4ηs`. `linePot_le_log`: `D ≥ (Im a)² > 0`, also for `z = a`. `neg_discPot_le` at `z = a` reads `-3/2 ≤ 0`.
 All formulas were checked with sympy.

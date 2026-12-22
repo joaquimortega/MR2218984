@@ -2,7 +2,7 @@
 * **theorem1**: `theorem4`, `IsInterpolating.conditionII`, `isInterpolating_of_conditionI_of_conditionII`.
 * **memA_log_iff_memFourierE**: (⇒) `exp(A + B|y| + B log(1+|z|²)) = e^A (1+|z|²)^B e^{B|y|}`, `1+|z|² ≤ (1+|z|)²`; exponents `2B`, `B`, `e^A`. (⇐) `(1+|z|)^A ≤ (2(1+|z|²))^{A/2}`: `C(1+|z|)^A e^{B|y|} ≤ exp(log⁺C + (A/2) log 2 + (A/2) log(1+|z|²) + B|y|)`.
 * **theorem1_fourierE**: `isBeurlingWeight_log_one_add_sq`, previous, `theorem1`.
-* **theoremA**. (⇒) (i), (ii) hold for `X` by Theorem 1, for `X.succ` by `ConditionI.succ`, `ConditionII.succ`, so `X.succ` is interpolating. Values `v a l = 1` if `l = m_a`, else `0` (growth (2): sums `≤ 1`, `p ≥ 0`). `f` has zeros of order `≥ m_a`, and
+* **theoremA**. (⇒) (i), (ii) hold for `X` by Theorem 1, for `X.succ` by `ConditionI.succ`, `ConditionII.succ`, so `X.succ` is interpolating. `X.succ.support = X.support` and `X.succ.mult a = X.mult a + 1` for `a ∈ Λ`, so `l = m_a` is admissible. Values `v a l = 1` if `l = m_a`, else `0` (growth (2): sums `≤ 1`, `p ≥ 0`). `f` has zeros of order `≥ m_a`, and
   `f^{(m_a)}(a)/m_a! = 1 ≥ 1·e^{-p(a)}`. (⇐) `exists_eq_sub_pow_mul` with `k = m_a` gives a peak family with `k = X.mult`, `A, B` large (`B ≥ C`, `A ≥ log⁺(1/δ)`): `HasPeakFamily.conditionI` (`m ≤ m+1`), `HasPeakFamily.conditionII` (`m ≤ m`), Theorem 1.
 * **isInterpolating_congr**: by symmetry one direction. Let `X` be interpolating for `p`, `∑ ≤ C e^{αp'}` (replace `C` by `max C 1`). By `h₂`, `∑ ≤ C e^{αc'} e^{αc p}`: growth (2) for `p` with `αc`. The solution
   `f ∈ A_p` is in `A_{p'}` by `h₁`: `A + Bp ≤ (A + B|c'|) + Bc p'`.

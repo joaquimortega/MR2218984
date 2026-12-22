@@ -69,7 +69,8 @@ theorem lemma7_ii (hω : IsBeurlingWeight ω) (h : ConditionI (weight ω) X) :
 
 /-- **Claim 9**, p. 3468, for all `X` satisfying (i): for some separation radii `δ_λ` as in
 Lemma 7 (i) and `ε` small, `N(z, ε q(z)) ≤ C q(z)` on the annuli `δ_λ ≤ |z - λ| ≤ 2 δ_λ`, which
-contain the support of `∂̄F`. -/
+contain the support of `∂̄F`. The radii are part of `d`, which exists by
+`ConditionI.nonempty_localData`. -/
 theorem claim9 (d : LocalData ω X) :
     ∀ a ∈ X.support, ∀ z, d.δ a ≤ ‖z - a‖ → ‖z - a‖ ≤ 2 * d.δ a →
       X.intCount z (d.ε * bigWeight ω z) ≤ d.C * bigWeight ω z :=

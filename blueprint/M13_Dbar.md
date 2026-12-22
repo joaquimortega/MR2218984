@@ -1,6 +1,3 @@
 # M13 Dbar
-1. Vendor from `/data/lean/papers-lean/MR1655834/BerndtssonOrtegaCerda` (read only) what `BOC.hormander` needs: `Calculus/Wirtinger.lean`, `Dbar/Duality.lean`, `Dbar/Hormander.lean` and the definitions `dz`, `lap`, `cplx`, `IsWeakDbarSol` (`Defs.lean`);
-   into `BeurlingInterpolation/Dbar/{Wirtinger,Duality,Hormander}.lean`, namespace `MOO`, provenance line, the new header (`module`, `public import`), `dbar` from `Dbar/Defs.lean`. Delete the lemmas that end up unused. Port v4.36 → v4.37.
-2. **Solve.lean**. `hormander` with `lap ψ = Δψ/4 ≥ Λ`, `g = dbar G` (continuous) gives `U` with the estimate and `∂̄U = ∂̄G` weakly on `Ω`. `G` itself is a weak solution (integration by parts, `C¹` against test functions: in `Wirtinger.lean`/`Weyl.lean` of the source).
-   So `G - U` is a weak solution of `∂̄ = 0`: Weyl's lemma. Prefer Tau Ceti: `TauCeti.HasWeakConjWirtingerDerivOn.exists_differentiableOn_ae_eq` (`Analysis/Complex/Wirtinger/Weyl.lean`), after translating `IsWeakDbarSol Ω u 0` (test real `φ`; `dbar φ = ½(φ_x + iφ_y)`);
-   otherwise vendor `Complex/Weyl.lean` and its dependencies. Get `H` holomorphic with `G - U = H` a.e. on `Ω`; replace `U` by `G - H` in the integral (`lintegral_congr_ae`).
+**Done in the scaffold** (without `sorry`), by the coordinator and referee rv2. `Dbar/{Wirtinger,Duality,Hormander}.lean` are copied from the companion project MR1655834 (unused lemmas removed); `Dbar/Solve.lean` translates the weak solutions to
+Tau Ceti's `HasWeakConjWirtingerDerivOn` and uses its Weyl lemma: `hormander` with `g = ∂̄G` gives `U` with the estimate and `∂̄U = ∂̄G` weakly; `G` is a weak solution too; so `G - U` is a.e. equal to a holomorphic `H`.

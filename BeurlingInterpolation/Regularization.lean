@@ -65,8 +65,9 @@ theorem IsBeurlingWeight.exists_regularization (hω : IsBeurlingWeight ω) (A : 
   sorry
 
 /-- **Lemma 8**, p. 3465, corrected: there is a `C²` subharmonic function `P` with
-`P ≃ 1 + p` and `1 / P ≲ Δ P` in the region `|Im z| ≤ c ω |z|` (`c = 2` in the paper, which prints
-`P ≃ p`; that is impossible near the origin, where `p` vanishes). -/
+`P ≃ 1 + p` and `1 / P ≲ Δ P` in the region `|Im z| ≤ c ω |z|` (`c = 2` in the paper). The paper
+prints `P ≃ p`; the function built there does not satisfy this near the origin, where `p` vanishes,
+and for some `ω` no function does. -/
 theorem lemma8 (hω : IsBeurlingWeight ω) (c : ℝ) :
     ∃ (P : ℂ → ℝ) (C κ : ℝ), 0 < C ∧ 0 < κ ∧ ContDiff ℝ 2 P ∧ (∀ z, 0 ≤ Δ P z) ∧
       (∀ z, C⁻¹ * (1 + weight ω z) ≤ P z ∧ P z ≤ C * (1 + weight ω z)) ∧

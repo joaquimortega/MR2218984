@@ -1,8 +1,8 @@
 # M15 Sufficiency
 * **exists_extension_of_lintegral_lt_top**. `U z = u z/(z-a)^{m-1}` is holomorphic in the punctured disc with `∫|U|²/|z-a|² < ∞`. Then `U` extends with `U(a) = 0`: for `0 < |z-a| = t < r/2`, the mean value estimate on `D(z, t/2)` gives
   `|U z|² ≤ (4/(πt²)) ∫_{D(z,t/2)} |U|² ≤ (4/(πt²)) (3t/2)² ∫_{D(a,2t)} |U|²/|w-a|² → 0`. So `U → 0`, removable (`Complex.differentiableOn_update_limUnder_of_isLittleO` or continuity), `U = (z-a) g`, `u = (z-a)^m g`.
-  Source: `removable_of_lintegral_div_normSq` in MR1655834 `Complex/Weyl.lean`, line 297 (with `LocalEstimates`), and `norm_sq_le…` there; Tau Ceti: grep `Bergman`, `RiemannExtension`.
-* **norm_sq_le_lintegral_ball**: mean value property over discs + Cauchy–Schwarz/Jensen (area `π`). Same sources.
+  Use `pi_mul_norm_sq_le` (proved in the scaffold) on `closedBall z (t/2)`. After `U → 0`: `Complex.differentiableOn_update_limUnder_of_bddAbove`, and `g = dslope U a` (`Complex.differentiableOn_dslope`).
+* **pi_mul_norm_sq_le**, **norm_sq_le_lintegral_ball**: proved in the scaffold (by referee rv2).
 * **exists_interpolant_finset**. Replace `α` by `|α|`. Constants: `K_G` of M14, `β₀, K` of `exists_total_weight`, `K₁` of (e), `C_a` of (a): `log(1+|z|²) ≤ C_a q`, `d.C`. Let `F`, `v` be given.
   1. `G` from M14 with `m = X.mult`, `δ = d.δ`. On the annulus of `a`: `‖∂̄G‖ ≤ (K_G/δ_a)e^{αq(a)}`; `log(1/δ_a) ≤ m_a log(1/δ_a) ≤ d.C q a`, `q a ≤ K₁ q z`: `‖∂̄G z‖² ≤ K_G² e^{K₃ q z}`, `K₃ = 2K₁(d.C + α)`. Likewise `‖G z‖² ≤ e^{K₃ q z}`.
   2. `Φ` for `β = max β₀ (K + K₃ + 2C_a)`, which does not depend on `F`. On the annuli `‖∂̄G‖²e^{-Φ} ≤ K_G² e^{(K₃ + K - β)q} ≤ K_G²(1+|z|²)^{-2}`; elsewhere `∂̄G = 0`.

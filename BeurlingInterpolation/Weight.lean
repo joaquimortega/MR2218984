@@ -116,11 +116,11 @@ theorem property_e (hω : IsBeurlingWeight ω) {c : ℝ} (hc : 0 < c) :
     ∃ C : ℝ, 0 < C ∧ ∀ z ζ : ℂ, ‖ζ - z‖ ≤ c * weight ω z → weight ω ζ ≤ C * (1 + weight ω z) :=
   sorry
 
-/-- Property (f), p. 3462, for `ζ` far from the origin: `p(ζ) ≤ (1 + η) p(z)` if
-`|z - ζ| ≤ ε p(ζ)`, with `ε = ε(η)` small and `|ζ|` large. -/
+/-- Property (f), p. 3462, for `1 + p` (it fails for `p` near the origin):
+`1 + p(ζ) ≤ (1 + η) (1 + p(z))` if `|z - ζ| ≤ ε (1 + p(ζ))`, with `ε = ε(η)` small. -/
 theorem property_f (hω : IsBeurlingWeight ω) {η : ℝ} (hη : 0 < η) :
-    ∃ ε T : ℝ, 0 < ε ∧ ∀ ζ z : ℂ, T ≤ ‖ζ‖ → ‖z - ζ‖ ≤ ε * weight ω ζ →
-      weight ω ζ ≤ (1 + η) * weight ω z :=
+    ∃ ε : ℝ, 0 < ε ∧ ∀ ζ z : ℂ, ‖z - ζ‖ ≤ ε * (1 + weight ω ζ) →
+      1 + weight ω ζ ≤ (1 + η) * (1 + weight ω z) :=
   sorry
 
 /-- Property (g), p. 3462: `ω` does not oscillate much. -/

@@ -40,13 +40,13 @@ theorem laplacian_discPot (hρ : 0 < ρ) (hz : z ≠ a) :
     Δ (discPot a ρ) z = -(8 / ρ ^ 2) * max (1 - ‖z - a‖ ^ 2 / ρ ^ 2) 0 :=
   sorry
 
-theorem discPot_nonpos (hρ : 0 < ρ) (hz : z ≠ a) : discPot a ρ z ≤ 0 :=
+theorem discPot_nonpos (ρ : ℝ) (hz : z ≠ a) : discPot a ρ z ≤ 0 :=
   sorry
 
 theorem discPot_eq_zero (h : ρ ≤ ‖z - a‖) : discPot a ρ z = 0 :=
   sorry
 
-theorem neg_discPot_le (hz : z ≠ a) (h : ‖z - a‖ < ρ) :
+theorem neg_discPot_le (h : ‖z - a‖ < ρ) :
     -discPot a ρ z ≤ 2 * Real.log (ρ / ‖z - a‖) :=
   sorry
 
@@ -74,18 +74,21 @@ theorem lineDen_eq (a z : ℂ) :
     lineDen a z = ‖z - a‖ ^ 2 + 2 * a.im * z.im + 2 * |a.im| * √(1 + z.im ^ 2) :=
   sorry
 
-/-- `|z - ā|² ≤ lineDen a z` and `|z - a|² ≤ lineDen a z`: the denominator is at least
-`(x - Re a)² + (|y| + |Im a|)²`. -/
+theorem norm_sub_sq_le_lineDen (a z : ℂ) : ‖z - a‖ ^ 2 ≤ lineDen a z :=
+  sorry
+
+/-- The denominator is at least `(x - Re a)² + (|y| + |Im a|)²`; in particular it is at least
+`|z - ā|²`. -/
 theorem le_lineDen (a z : ℂ) : (z.re - a.re) ^ 2 + (|z.im| + |a.im|) ^ 2 ≤ lineDen a z :=
   sorry
 
 theorem lineDen_pos (ha : a.im ≠ 0) (z : ℂ) : 0 < lineDen a z :=
   sorry
 
-theorem contDiffOn_linePot (ha : a.im ≠ 0) : ContDiffOn ℝ 2 (linePot a) {a}ᶜ :=
+theorem contDiffOn_linePot (a : ℂ) : ContDiffOn ℝ 2 (linePot a) {a}ᶜ :=
   sorry
 
-theorem laplacian_linePot (ha : a.im ≠ 0) (hz : z ≠ a) :
+theorem laplacian_linePot (hz : z ≠ a) :
     Δ (linePot a) z = -(2 * |a.im| / (√(1 + z.im ^ 2) ^ 3 * lineDen a z) +
       8 * |a.im| / (√(1 + z.im ^ 2) * lineDen a z ^ 2) +
       4 * |a.im| ^ 2 / (√(1 + z.im ^ 2) ^ 2 * lineDen a z ^ 2)) :=
@@ -98,15 +101,15 @@ theorem neg_laplacian_linePot_le {η : ℝ} (hη : 0 < η) (hη1 : η ≤ 1) (ha
       14 / η ^ 2 * (|a.im| / ‖(z.re : ℂ) - a‖ ^ 2) * (1 / √(1 + z.im ^ 2) ^ 3) :=
   sorry
 
-theorem linePot_nonpos (ha : a.im ≠ 0) (hz : z ≠ a) : linePot a z ≤ 0 :=
+theorem linePot_nonpos (hz : z ≠ a) : linePot a z ≤ 0 :=
   sorry
 
-theorem neg_linePot_le (ha : a.im ≠ 0) (hz : z ≠ a) :
+theorem neg_linePot_le (hz : z ≠ a) :
     -linePot a z ≤ Real.log (1 + 4 * |a.im| * √(1 + z.im ^ 2) / ‖z - a‖ ^ 2) :=
   sorry
 
 /-- The behaviour of `linePot` at its pole. -/
-theorem linePot_le_log (ha : a.im ≠ 0) (hz : z ≠ a) :
+theorem linePot_le_log (ha : a.im ≠ 0) (z : ℂ) :
     linePot a z ≤ Real.log (‖z - a‖ ^ 2) - Real.log (a.im ^ 2) :=
   sorry
 

@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import BeurlingInterpolation.TotalWeight
+public import BeurlingInterpolation.Sufficiency
 public import BeurlingInterpolation.Carleson
 
 /-!
@@ -27,6 +28,14 @@ variable {ω : ℝ → ℝ} {p : ℂ → ℝ} {X : Variety} {f : ℂ → ℂ}
 theorem IsBeurlingWeight.isWeight (hω : IsBeurlingWeight ω)
     (hsub : ∀ s t : ℝ, 0 ≤ s → 0 ≤ t → ω (s + t) ≤ ω s + ω t) : IsWeight (weight ω) :=
   sorry
+
+/-- The weight (1), `p z = |Im z| + log (1 + |z|²)`, satisfies (a) and (b), although
+`log (1 + t²)` is not subadditive. -/
+theorem isWeight_log_one_add_sq : IsWeight (weight fun t ↦ Real.log (1 + t ^ 2)) where
+  measurable := isBeurlingWeight_log_one_add_sq.continuous_weight.measurable
+  nonneg := isBeurlingWeight_log_one_add_sq.weight_nonneg
+  exists_log_le := ⟨1, one_pos, fun z ↦ by simp [weight]⟩
+  exists_le_of_near := isBeurlingWeight_log_one_add_sq.property_b
 
 /-- By (a), `A_p` contains the polynomials (p. 3460). -/
 theorem IsWeight.memA_polynomial (hp : IsWeight p) (P : Polynomial ℂ) :
@@ -58,6 +67,15 @@ theorem remark6 (X : Variety) {z : ℂ} (hz : 0 < z.im) (hzX : z ∉ X.support) 
       ∫⁻ t in Ioo (0 : ℝ) 1,
         (∑' a : {a : ℂ // 0 < a.im ∧ ‖z - a‖ / ‖z - conj a‖ < t}, (X.mult a : ℝ≥0∞)) /
           ENNReal.ofReal t :=
+  sorry
+
+/-- **Remark 6**, p. 3463: the inequality of Proposition 5 as a lower bound of the Blaschke product
+`B_λ` of `X₊ \ {(λ, m_λ)}` at `λ`. The product over finite subsets is enough, since the constant
+does not depend on the subset. -/
+theorem exists_le_blaschke_prod (hω : IsBeurlingWeight ω) (hX : IsInterpolating (weight ω) X) :
+    ∃ C : ℝ, 0 < C ∧ ∀ a ∈ X.support, 0 < a.im → ∀ F : Finset ℂ,
+      (∀ b ∈ F, b ∈ X.support ∧ 0 < b.im ∧ b ≠ a) →
+        Real.exp (-C * weight ω a) ≤ ∏ b ∈ F, (‖a - b‖ / ‖a - conj b‖) ^ X.mult b :=
   sorry
 
 /-- The pseudohyperbolic disc of p. 3464 is the disc with centre
