@@ -1,0 +1,22 @@
+{
+  "challenge_module": "MOOChallenge",
+  "solution_module": "MOOSolution",
+  "theorem_names": [
+    "MOO.theorem1",
+    "MOO.isBeurlingWeight_log_one_add_sq",
+    "MOO.memA_log_iff_memFourierE",
+    "MOO.theorem1_fourierE",
+    "MOO.theoremA",
+    "MOO.lemma3",
+    "MOO.theorem4",
+    "MOO.proposition5",
+    "MOO.lemma8",
+    "MOO.isInterpolating_iff_conditionI",
+    "MOO.exists_conditionI_not_conditionII"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

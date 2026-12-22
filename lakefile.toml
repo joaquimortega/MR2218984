@@ -13,7 +13,7 @@ scope = "leanprover-community"
 rev = "a7bad5ae42e320dcf36ebf887120108d5239c727"
 
 # Tau Ceti (github.com/TauCetiProject/TauCeti, Apache-2.0):
-# half-plane Poisson integrals, outer functions, Hardy spaces, Montel, Harnack. Pinned to
+# Montel, Weyl's lemma, half-plane Poisson integrals, division by zeros. Pinned to
 # a commit of `main` whose Mathlib pin (above) and toolchain (v4.37.0-rc2) we follow.
 [[require]]
 name = "TauCeti"
