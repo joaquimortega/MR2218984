@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# lake build with a memory cap; one Lean build at a time for this project (all worktrees share the
+# lock).  Usage: scripts/lbuild <lake build args>, from the root of your worktree.
+# `scripts/lbuild --lean FILE` elaborates one file with `lake env lean` under the same lock.
+set -uo pipefail
+if [ "${1:-}" = "--lean" ]; then shift; cmd=(lake env lean "$@"); else cmd=(lake build "$@"); fi
+exec flock /tmp/MR2218984-lean-build.lock systemd-run --user --scope -q -p MemoryMax=7G \
+  -p MemorySwapMax=0 nice -n 19 env LEAN_NUM_THREADS=2 "${cmd[@]}"
