@@ -44,5 +44,5 @@ that are only quoted; `ω(x) = o(x/log x)` [Bj66, 1.2.8] (we use `ω(x) = o(x)`)
 | M17 | Example | Remark 2 | M16 |
 | M18 | Complements | `A_p`, Remark 6, Claim 11 | M08, M12, M15 |
 
-Every declaration of a scaffold file is stated with `sorry`; its proof is in `Mxx_*.md`. The statement in the Lean file is the binding one.
+The proofs are described in `Mxx_*.md`, with implementation notes where the Lean proof differs from the plan. The statement in the Lean file is the binding one.
 Conventions: `GUIDE_impl.md`; files ≤ 1500 lines, lines ≤ 100 characters, declarations ≤ 100 lines.
