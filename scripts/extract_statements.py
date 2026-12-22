@@ -21,6 +21,13 @@ MAIN = [
     ("Remark 2", ["exists_conditionI_not_conditionII"]),
 ]
 
+
+def with_sorry(stmt):
+    """Append the proof, on a new line if the last line would exceed 100 characters."""
+    sep = " := by sorry"
+    return stmt + (sep if len(stmt.splitlines()[-1] + sep) <= 100 else " :=\n  by sorry")
+
+
 root = pathlib.Path(__file__).resolve().parent.parent
 files = {p: p.read_text() for p in sorted((root / "BeurlingInterpolation").rglob("*.lean"))}
 out = ["/-! Main results of the formalization of Massaneda–Ortega-Cerdà–Ounaïes, *A geometric",
@@ -43,9 +50,9 @@ for title, names in MAIN:
         # the file's top-level `variable` lines before the theorem (auto-bound section variables)
         vs = [l for l in files[p][:pos].splitlines() if l.startswith("variable ")]
         if vs:
-            out += ["section", *vs, "", stmt + " := by sorry", "", "end", ""]
+            out += ["section", *vs, "", with_sorry(stmt), "", "end", ""]
         else:
-            out += [stmt + " := by sorry", ""]
+            out += [with_sorry(stmt), ""]
 if missing:
     sys.exit("not found exactly once:\n  " + "\n  ".join(missing))
 (root / "comparator" / "statements.lean").write_text("\n".join(out))

@@ -85,7 +85,8 @@ theorem lemma3 (hp : ∀ R : ℝ, BddAbove (p '' closedBall 0 R)) (h0 : ∀ z, 0
       (∀ b ∈ X.support, ∀ l < X.mult b,
         iteratedDeriv l f b / (l.factorial : ℂ) = if b = a ∧ l = 0 then 1 else 0) ∧
       (∀ b ∈ X.support, ∀ l < X.mult b,
-        iteratedDeriv l g b / (l.factorial : ℂ) = if b = a ∧ l = X.mult a - 1 then 1 else 0) := by sorry
+        iteratedDeriv l g b / (l.factorial : ℂ) = if b = a ∧ l = X.mult a - 1 then 1 else 0) :=
+  by sorry
 
 end
 

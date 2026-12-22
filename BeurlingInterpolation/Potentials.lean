@@ -247,14 +247,6 @@ theorem le_lineDen (a z : ℂ) : (z.re - a.re) ^ 2 + (|z.im| + |a.im|) ^ 2 ≤ l
   rw [lineDen]
   nlinarith [sq_abs z.im]
 
-/-- The denominator is positive in the whole plane if the pole is not real. -/
-theorem lineDen_pos (ha : a.im ≠ 0) (z : ℂ) : 0 < lineDen a z := by
-  refine lt_of_lt_of_le ?_ (le_lineDen a z)
-  have : 0 < |z.im| + |a.im| := by
-    have := abs_pos.2 ha
-    positivity
-  positivity
-
 private theorem lineDen_pos_of_ne (hz : z ≠ a) : 0 < lineDen a z :=
   (normSq_sub_pos hz).trans_le (norm_sub_sq_le_lineDen a z)
 

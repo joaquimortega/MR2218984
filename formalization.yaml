@@ -1,0 +1,209 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "A geometric characterization of interpolation in Ê'(ℝ) (Massaneda–Ortega-Cerdà–Ounaïes 2006)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of X. Massaneda, J. Ortega-Cerdà, M. Ounaïes, "A
+    geometric characterization of interpolation in Ê'(ℝ)", Trans. Amer. Math. Soc. 358 (2006),
+    3459–3472 (MR2218984).
+
+    Setting. For a Beurling weight p(z) = |Im z| + ω(|z|), A_p is the algebra of the entire functions f
+    with log|f| ≤ A + Bp. For ω(t) = log(1+t²) it is Ê'(ℝ), the algebra of the Fourier transforms of the
+    distributions with compact support in ℝ. A discrete variety X = {(λ, m_λ)} is interpolating if
+    every sequence of values with the growth of A_p is attained by a function of A_p.
+
+    Main results formalized: Theorem 1 (X is interpolating iff N(λ, p(λ), X) ≤ C p(λ) and the Poisson
+    balayage of the points with |Im λ| > ω(|λ|) is bounded), for all Beurling weights and for Ê'(ℝ);
+    Theorem A for Beurling weights; the case of varieties in a region |Im z| ≤ Cω(|z|); Lemma 3,
+    Theorem 4 and Proposition 5 (necessity); Lemmas 7 and 8, Claims 9 and 11; Remark 2 (condition (i)
+    does not imply (ii)) and Remark 6.
+
+    Techniques. Necessity: the interpolation constant is uniform (Baire's theorem in a space of bounded
+    sequences, with Montel's theorem); Jensen's formula is replaced by the Schwarz lemma with several
+    zeros, in discs and in the half-plane, and the growth ω is removed with a holomorphic function
+    whose real part is the Poisson integral of ω. Sufficiency, by a route different from the paper's:
+    Hörmander's L² theorem for ∂̄ (proved here by duality and the Bochner–Kodaira identity, with Weyl's
+    lemma) is applied once to finite subsets of X, with an explicit C² subharmonic weight that is the
+    sum of a regularization R(x)θ(y/R(x)) of p, a multiple of √(1+y²), and a logarithmic potential for
+    each point: supported in a disc if |Im λ| ≤ ω(|λ|), and a smooth Green function of the half-plane
+    otherwise. Condition (ii) says that the negative Laplacians of the latter are bounded by
+    Δ√(1+y²). The constants do not depend on the subset, and normal families give the result for X.
+    This avoids Weierstrass and Blaschke products and the three results that the paper quotes
+    (Theorem A, a multiplier lemma, a gluing theorem); Theorem A becomes a corollary.
+
+    The formalization was directed by an author of the paper (J. Ortega-Cerdà). NOTEBOOK.md records the
+    mistakes, clarifications and simplifications found; a corrected version of the paper is
+    fixed/paper.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "A geometric characterization of interpolation in Ê'(ℝ)"
+    authors: ["Xavier Massaneda", "Joaquim Ortega-Cerdà", "Myriam Ounaïes"]
+    id: "Trans. Amer. Math. Soc. 358 (2006), no. 8, 3459–3472; MR2218984"
+    type: "article"
+    location: "the whole paper"
+    relationship: "formalizes"
+    note: >-
+      The printed version is authoritative. Theorem 1 is true, with "subadditive" read as "subadditive
+      up to a constant" (the main example is not subadditive); several steps of the printed proof
+      needed corrections, listed in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: >-
+      Lake dependency (commit b1f62893): Montel's theorem, Weyl's lemma for ∂̄, Poisson and Schwarz
+      integrals in the upper half-plane, division of analytic functions by their zeros, sub-mean value
+      inequalities.
+
+classification:
+  arxiv: ["math.CV"]
+  msc2020: ["30E05", "42A85"]
+
+status:
+  scope: >-
+    Theorem 1 and all the results listed above, without literature hypotheses. Not formalized: the
+    Paley–Wiener–Schwartz theorem (Ê'(ℝ) is defined by its growth condition, as on p. 3459), the
+    statements on convolution equations, the (LF) topology of A_p, Theorem A for general subharmonic
+    weights, the gluing theorem of Ounaïes and the multiplier lemma of Ortega-Cerdà and Seip, and
+    Lemma 10 (a step of the paper's proof that our route avoids). About 6850 lines in
+    BeurlingInterpolation/ (23 files); no sorry, axiom or native_decide; no linter warning with the
+    Mathlib standard set; 11 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "MOO.theorem1"
+      file: "BeurlingInterpolation/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MOO.isBeurlingWeight_log_one_add_sq"
+      file: "BeurlingInterpolation/Weight.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MOO.memA_log_iff_memFourierE"
+      file: "BeurlingInterpolation/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MOO.theorem1_fourierE"
+      file: "BeurlingInterpolation/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MOO.theoremA"
+      file: "BeurlingInterpolation/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MOO.lemma3"
+      file: "BeurlingInterpolation/Stable.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MOO.theorem4"
+      file: "BeurlingInterpolation/Necessity.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MOO.proposition5"
+      file: "BeurlingInterpolation/Carleson.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MOO.lemma8"
+      file: "BeurlingInterpolation/Regularization.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MOO.isInterpolating_iff_conditionI"
+      file: "BeurlingInterpolation/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MOO.exists_conditionI_not_conditionII"
+      file: "BeurlingInterpolation/Example.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, a proof document per module, merging.
+        Independent referee agents: audit of the paper (rv0, which also prepared the corrected paper),
+        scaffold (rv1, rv2), corrected paper (rv3). Each agent worked in its own git worktree with a
+        memory-capped build wrapper; a script checked at every merge that no frozen statement changed.
+        A further agent did the quality pass (blueprint/QUALITY_PASS.md).
+      cost:
+        wall_time: "about 2 hours (22 December 2026)"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    ω is subadditive up to an additive constant, which includes the paper's class and its main example.
+    Varieties are functions ℂ → ℕ with finitely many points in each disc; n(z,r) counts the points of
+    the closed disc. N(z,r) is defined as in the paper, with log 0 = 0 if p(λ) = 0 (at most finitely
+    many λ). Condition (ii) is stated in [0,∞]. Property (a) of weights has an additive constant.
+    Properties (e), (f), Lemma 7 (ii) and Lemma 8 are stated with 1+p or max(1,p), since they fail near
+    the origin for p. The range in Lemma 3 is 0 ≤ l < m_λ'. Claims 9 and 11 are stated for separation
+    radii whose existence is ConditionI.nonempty_localData; Remark 6 and Claim 11 use finite
+    subproducts, with uniform constants. The proof of the sufficiency is not that of the paper.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv0–rv2)"
+    - "Joaquim Ortega-Cerdà (author of the source; direction)"
+  notes: >-
+    The definitions, all statements and the proof documents were reviewed before implementation, with
+    Lean tests and numerics; the paper was audited separately. The main statements are checked by lake
+    comparator against the self-contained MOOChallenge.lean.
+
+alignment:
+  namespace: "MOO"
+  note: "Definitions: BeurlingInterpolation/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

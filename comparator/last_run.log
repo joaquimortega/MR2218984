@@ -1,0 +1,23 @@
+Resolving dependencies
+Building MOOChallenge
+⚠ [18399/18401] Replayed MOOChallenge
+warning: MOOChallenge.lean:168:8: declaration uses `sorry`
+warning: MOOChallenge.lean:177:8: declaration uses `sorry`
+warning: MOOChallenge.lean:186:8: declaration uses `sorry`
+warning: MOOChallenge.lean:196:8: declaration uses `sorry`
+warning: MOOChallenge.lean:212:8: declaration uses `sorry`
+warning: MOOChallenge.lean:230:8: declaration uses `sorry`
+warning: MOOChallenge.lean:247:8: declaration uses `sorry`
+warning: MOOChallenge.lean:258:8: declaration uses `sorry`
+warning: MOOChallenge.lean:275:8: declaration uses `sorry`
+warning: MOOChallenge.lean:290:8: declaration uses `sorry`
+warning: MOOChallenge.lean:304:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, MOO.theorem1, MOO.isBeurlingWeight_log_one_add_sq, MOO.memA_log_iff_memFourierE, MOO.theorem1_fourierE, MOO.theoremA, MOO.lemma3, MOO.theorem4, MOO.proposition5, MOO.lemma8, MOO.isInterpolating_iff_conditionI, MOO.exists_conditionI_not_conditionII, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MOOChallenge
+Building MOOSolution
+✔ [20300/20302] Built MOOSolution (2.1s)
+Build completed successfully (20302 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, MOO.theorem1, MOO.isBeurlingWeight_log_one_add_sq, MOO.memA_log_iff_memFourierE, MOO.theorem1_fourierE, MOO.theoremA, MOO.lemma3, MOO.theorem4, MOO.proposition5, MOO.lemma8, MOO.isInterpolating_iff_conditionI, MOO.exists_conditionI_not_conditionII, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MOOSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!

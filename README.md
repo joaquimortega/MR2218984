@@ -48,9 +48,9 @@ A corrected version of the paper, with its original proof, is [`fixed/paper.pdf`
 
 ## Status
 
-**No `sorry`, and no hypotheses from the literature.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. The @NTHM@ theorems of
+**No `sorry`, and no hypotheses from the literature.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. The 11 theorems of
 [`comparator/statements.lean`](comparator/statements.lean) are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
-[`MOOChallenge.lean`](MOOChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (@LINES@ lines, @FILES@ files) builds without warnings with the Mathlib
+[`MOOChallenge.lean`](MOOChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (6850 lines, 23 files) builds without warnings with the Mathlib
 standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md) for the quality pass.
 
 ## Building
@@ -73,6 +73,6 @@ lake build BeurlingInterpolation   # the Tau Ceti modules used are compiled on t
 | `NOTEBOOK.md` | errors, clarifications and simplifications found in the paper |
 | `fixed/` | the corrected paper (the TeX and the red-marked version are kept locally) |
 
-`BeurlingInterpolation/Dbar/{Wirtinger,Duality,Hormander}.lean` are copied from the companion formalization of MR1655834, by the same author.
+`BeurlingInterpolation/Dbar/{Wirtinger,Duality,Hormander}.lean` are adapted from the companion formalization of MR1655834, by the same author.
 
 Made with Claude Code: design by Claude Opus 5.6, independent reviews by Claude Opus 5.6, implementation by Claude Sonnet 5.6. License: Apache-2.0.
